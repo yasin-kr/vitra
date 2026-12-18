@@ -21,6 +21,7 @@ import {
   type LevelSpec,
   type GameState,
 } from '../domain'
+import { useAssistance, type AssistanceAction, type Stage } from './useAssistance'
 import { instructions } from './messages'
 import {
   accessibleScreen,
@@ -34,26 +35,29 @@ import {
 type Session = {
   game: GameState
   completed: boolean
+  firstWin?: boolean
   history: GameState[]
-  lit: boolean
+  stage: Stage
   last: number | null
   notice: string
 }
 type Action =
   | { type: 'select' | 'turn' | 'seat'; id: number }
   | { type: 'message'; text: string }
-  | { type: 'undo' | 'hint' | 'clear' }
+  | AssistanceAction
+  | { type: 'undo' | 'clear' }
   | { type: 'restart'; mode: Mode }
   | { type: 'resume'; session: Session }
 
 function init(game: GameState, completed = false): Session {
-  return { game, completed, history: [], lit: false, last: null, notice: '' }
+  const stage = game.n === 20 && !isWon(game) && !hasProgress(game) ? 'loading' : 'play'
+  return { game, completed, history: [], stage, last: null, notice: '' }
 }
 function update(s: Session, a: Action): Session {
   const { game, history } = s
   switch (a.type) {
     case 'select':
-      return { ...s, game: select(game, a.id), lit: s.lit && game.selected === a.id, notice: '' }
+      return { ...s, game: select(game, a.id), notice: '' }
     case 'turn':
     case 'seat': {
       const seat = a.type === 'seat'
@@ -62,29 +66,49 @@ function update(s: Session, a: Action): Session {
       return {
         game: next,
         completed: s.completed || (next.n !== 3 && isWon(next)),
-        lit: !seat && s.lit && game.selected === a.id,
+        firstWin: !s.completed && next.n !== 3 && isWon(next),
+        stage: 'play',
         last: seat ? a.id : null,
-        history: [...history.slice(-79), game],
+        history: game.n === 20 ? [] : [...history.slice(-79), game],
         notice:
           !seat && !turnsNeeded(next, a.id) && game.n === 3
             ? 'Yönü doğru. Şimdi yerine sürükle.'
             : '',
       }
     }
+    case 'stage':
+      if (game.n !== 20 || isWon(game)) return s
+      return {
+        ...s,
+        stage: a.stage,
+        notice: '',
+        game: game.previewed ? game : { ...game, previewed: true },
+      }
     case 'hint':
-      return { ...s, lit: true, notice: '' }
+      if (game.n === 20 || game.selected === null) return s
+      return { ...s, game: { ...game, guided: game.selected }, notice: '' }
     case 'message':
       return { ...s, notice: a.text }
     case 'clear':
       return { ...s, notice: '' }
-    case 'undo':
-      return history.length
-        ? { ...init(history[history.length - 1], s.completed), history: history.slice(0, -1) }
-        : s
+    case 'undo': {
+      const previous = history.at(-1)
+      if (!previous || game.n === 20) return s
+      // Undo only the move. Do not spend a second credit or silently switch the highlighted pair.
+      const guided =
+        game.guided !== undefined && previous.slots.includes(game.guided)
+          ? game.guided
+          : previous.guided
+      return { ...init({ ...previous, guided }, s.completed), history: history.slice(0, -1) }
+    }
     case 'resume':
       return a.session
-    case 'restart':
-      return init(makeGame(a.mode), s.completed)
+    case 'restart': {
+      const fresh = makeGame(a.mode)
+      // Resetting a work in progress must not bypass the limited recall action.
+      if (a.mode === 20 && !isWon(game) && hasProgress(game)) fresh.previewed = true
+      return init(fresh, s.completed)
+    }
   }
 }
 function readAlbum() {
@@ -148,7 +172,7 @@ export function useGame() {
     audio.currentTime = 0
     void audio.play().catch(() => {})
   }
-  const { game, history, lit, notice, last } = s
+  const { game, history, stage, notice, last } = s
   useEffect(() => {
     if (playing) saveGame(game, audioOn)
     else saveSound(audioOn)
@@ -169,12 +193,6 @@ export function useGame() {
       dispatch({ type: 'undo' })
     }
   }, [history, game, sound])
-  function hint() {
-    if (isWon(game)) return
-    sound.unlock()
-    sound.play('hint', game.selected ?? 0)
-    dispatch({ type: 'hint' })
-  }
   function toggleSound() {
     sound.setEnabled(!audioOn)
     if (!audioOn) {
@@ -204,6 +222,7 @@ export function useGame() {
   }
   const works = collection.map(work)
   const unlocked = works.every((w) => w.completed)
+  const assistance = useAssistance(game, stage, playing, unlocked, sound, dispatch)
   const bonus = work(secret)
   const available = unlocked ? [...works, bonus] : works
   const finished = available.filter((item) => item.completed)
@@ -223,10 +242,13 @@ export function useGame() {
         !album.get(current.id)!.completed
       setRoomArrival(arriving ? current.slug : undefined)
       if (playing) {
-        setAlbum((old) =>
-          new Map(old).set(current.id, { ...s, notice: '', last: null, lit: false }),
-        )
-        if (hasProgress(s.game))
+        const leaving =
+          s.stage !== 'loading' && s.stage !== 'play'
+            ? { ...s, stage: 'play' as const, game: { ...s.game, previewed: true as const } }
+            : s
+        setAlbum((old) => new Map(old).set(current.id, { ...leaving, notice: '', last: null }))
+        if (leaving !== s) saveGame(leaving.game, audioOn)
+        if (hasProgress(leaving.game))
           setRecent((ids) => [current.id, ...ids.filter((id) => id !== current.id)])
       }
       if (target.page === 'game' && (!playing || current.id !== target.art.id)) {
@@ -235,7 +257,7 @@ export function useGame() {
       setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, playing, unlocked],
+    [s, album, playing, unlocked, audioOn],
   )
   useEffect(() => {
     const back = () => navigate(readScreen())
@@ -247,6 +269,7 @@ export function useGame() {
     navigate(target)
   }
   function openArtwork(art: LevelSpec) {
+    if (art.mode === 20 && audioOn) sound.unlock()
     const source: Menu =
       screen.page === 'viewer' || screen.page === 'game' ? screen.source : screen.page
     visit({ page: 'game', art, source })
@@ -306,7 +329,8 @@ export function useGame() {
     won: isWon(game),
     last,
     history,
-    notice: notice || instructions(game, lit),
+    notice: notice || instructions(game, game.guided !== undefined),
+    collectionEarned: unlocked && game.n !== 20 && !!s.firstWin && last !== null,
     level,
     screen,
     parent,
@@ -328,12 +352,12 @@ export function useGame() {
     testSound,
     toggleSound,
     audioOn,
-    hint,
+    ...assistance,
     undo,
     seat,
     turn,
     missed,
-    lit: lit || (!game.placed.length && game.n === 3 && game.selected === 0) ? game.selected : null,
+    lit: game.guided ?? (!game.placed.length && game.n === 3 && game.selected === 0 ? 0 : null),
     unlock: () => sound.unlock(),
     choose: (id: number) => dispatch({ type: 'select', id }),
     restart: (mode: Mode) => dispatch({ type: 'restart', mode }),
