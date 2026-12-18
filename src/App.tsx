@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { LightRoom } from './components/LightRoom'
 import { Home } from './components/Home'
 import { PersonalGallery, Viewer } from './components/PersonalGallery'
 import { Gallery } from './components/Gallery'
@@ -22,11 +23,13 @@ export function App() {
     screen.page === 'viewer' ? ui.finished.find((w) => w.art.id === screen.art.id) : undefined
   const title = playing
     ? level.title
-    : screen.page === 'home'
-      ? 'Ana sayfa'
-      : screen.page === 'collection'
-        ? 'Koleksiyonlar · Işığın İzinde'
-        : (viewed?.art.title ?? 'Galerim')
+    : screen.page === 'room'
+      ? 'Işık Odası'
+      : screen.page === 'home'
+        ? 'Ana sayfa'
+        : screen.page === 'collection'
+          ? 'Koleksiyonlar · Işığın İzinde'
+          : (viewed?.art.title ?? 'Galerim')
   const { cancel } = motion
   useEffect(() => {
     document.title = 'VİTRA · ' + title
@@ -43,6 +46,7 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, busy, won, undo, hint])
+  if (screen.page === 'room') return <LightRoom ui={ui} />
   if (!playing)
     return (
       <>
@@ -102,20 +106,32 @@ export function App() {
                         14: 'Ormanda gün batıyor',
                         16: 'Kuzey ışıkları parlıyor',
                         18: 'Tüyler ışıldıyor',
+                        20: 'Hayat Ağacı ışıldıyor',
                       }[n]
                     }
                   </h2>
                   <p>Işığı gezdirmek için vitraya dokun.</p>
-                  <button
-                    id="bigger"
-                    className="gold"
-                    onClick={n === 3 ? () => ui.restart(9) : ui.goGallery}
-                  >
-                    {n === 3 ? '9 parçayla oyna' : 'Galerimde gör'}
-                  </button>
-                  <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
-                    Tekrar oyna
-                  </button>
+                  {n === 3 ? (
+                    <button id="bigger" className="gold" onClick={() => ui.restart(9)}>
+                      9 parçayla oyna
+                    </button>
+                  ) : (
+                    <button id="room-win" className="gold" onClick={ui.goRoom}>
+                      {ui.unlocked && !ui.bonus.completed
+                        ? 'Gizli pencereyi aç'
+                        : 'Işık Odası’na git'}
+                    </button>
+                  )}
+                  <div className="end-options">
+                    {n !== 3 && (
+                      <button id="bigger" className="secondary" onClick={ui.goGallery}>
+                        Galerimde gör
+                      </button>
+                    )}
+                    <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
+                      Tekrar oyna
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <Tray game={ui} motion={motion} />
