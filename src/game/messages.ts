@@ -7,6 +7,7 @@ const openings: Record<CollectionMode, string> = {
   14: 'Tilkinin hatlarını tamamla.',
   16: 'Tüylerin yönüne dikkat et.',
   18: 'Kuyruktaki desenleri eşleştir.',
+  20: 'Yaprakların ve köklerin kıvrımlarını izle.',
 }
 export function instructions(s: GameState, hint: boolean) {
   const { placed, n, selected: i } = s

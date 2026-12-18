@@ -1,6 +1,8 @@
-import { useEffect, useState, useReducer, useCallback } from 'react'
+import { useEffect, useRef, useState, useReducer, useCallback } from 'react'
 import { GlassAudio } from '../audio/GlassAudio'
 import {
+  allArtworks,
+  bonus as secret,
   collection,
   hasCompleted,
   hasProgress,
@@ -20,7 +22,14 @@ import {
   type GameState,
 } from '../domain'
 import { instructions } from './messages'
-import { readScreen, writeScreen, returnThroughHistory, type Screen } from './screens'
+import {
+  accessibleScreen,
+  readScreen,
+  writeScreen,
+  returnThroughHistory,
+  type Menu,
+  type Screen,
+} from './screens'
 
 type Session = {
   game: GameState
@@ -80,7 +89,7 @@ function update(s: Session, a: Action): Session {
 }
 function readAlbum() {
   return new Map(
-    collection.map(({ id, mode }) => {
+    allArtworks.map(({ id, mode }) => {
       const { state } = loadGame(mode === 9 ? 3 : mode)
       return [id, init(state, hasCompleted(mode))] as const
     }),
@@ -97,7 +106,21 @@ function playable(session: Session) {
 export function useGame() {
   const [saved] = useState(() => loadGame())
   const [album, setAlbum] = useState(readAlbum)
-  const [screen, setScreen] = useState(readScreen)
+  const [screen, setScreen] = useState(() =>
+    accessibleScreen(
+      readScreen(),
+      collection.every(({ id }) => album.get(id)!.completed),
+    ),
+  )
+  const [roomArrival, setRoomArrival] = useState<string>()
+  useEffect(() => {
+    // A locked bonus URL opens the room instead, including on reload and browser back.
+    if (
+      screen.page === 'room' &&
+      new URLSearchParams(window.location.search).get('sayfa') !== 'isik-odasi'
+    )
+      writeScreen(screen, screen, true)
+  }, [screen])
   const [recent, setRecent] = useState(recentArtworkIds)
   const playing = screen.page === 'game'
   const [s, dispatch] = useReducer(update, null, () => {
@@ -107,6 +130,24 @@ export function useGame() {
   })
   const [audioOn, setSound] = useState(saved.audioOn)
   const [sound] = useState(() => new GlassAudio())
+  // Keep the special room cue out of the initial audio downloads.
+  const chime = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => {
+    const stop = () => chime.current?.pause()
+    if (!audioOn || screen.page !== 'room') stop()
+    const hide = () => {
+      if (document.hidden) stop()
+    }
+    document.addEventListener('visibilitychange', hide)
+    return () => document.removeEventListener('visibilitychange', hide)
+  }, [screen.page, audioOn])
+  useEffect(() => () => chime.current?.pause(), [])
+  function replayLight() {
+    if (!audioOn || document.hidden) return
+    const audio = (chime.current ??= new Audio(import.meta.env.BASE_URL + 'assets/uyanis.mp3'))
+    audio.currentTime = 0
+    void audio.play().catch(() => {})
+  }
   const { game, history, lit, notice, last } = s
   useEffect(() => {
     if (playing) saveGame(game, audioOn)
@@ -149,9 +190,38 @@ export function useGame() {
     }
     sound.testSound()
   }
+  const level = levelFor(game.n)
+  function work(art: LevelSpec) {
+    const { game, completed } = playing && level.id === art.id ? s : album.get(art.id)!
+    return {
+      art,
+      game,
+      completed,
+      started: hasProgress(game),
+      training: game.n === 3,
+      solved: isWon(game),
+    }
+  }
+  const works = collection.map(work)
+  const unlocked = works.every((w) => w.completed)
+  const bonus = work(secret)
+  const available = unlocked ? [...works, bonus] : works
+  const finished = available.filter((item) => item.completed)
+  const resumed =
+    recent.map((id) => available.find((w) => w.art.id === id && w.started)).find(Boolean) ??
+    available.find((w) => w.started)
+  const featured = resumed ?? works.find((item) => !item.completed)
   const navigate = useCallback(
-    (target: Screen) => {
+    (request: Screen) => {
+      const target = accessibleScreen(request, unlocked)
       const current = levelFor(s.game.n)
+      const arriving =
+        target.page === 'room' &&
+        playing &&
+        isWon(s.game) &&
+        s.game.n !== 3 &&
+        !album.get(current.id)!.completed
+      setRoomArrival(arriving ? current.slug : undefined)
       if (playing) {
         setAlbum((old) =>
           new Map(old).set(current.id, { ...s, notice: '', last: null, lit: false }),
@@ -165,7 +235,7 @@ export function useGame() {
       setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, playing],
+    [s, album, playing, unlocked],
   )
   useEffect(() => {
     const back = () => navigate(readScreen())
@@ -177,36 +247,38 @@ export function useGame() {
     navigate(target)
   }
   function openArtwork(art: LevelSpec) {
-    const source =
-      screen.page === 'home' ? 'home' : screen.page === 'collection' ? 'collection' : 'gallery'
+    const source: Menu =
+      screen.page === 'viewer' || screen.page === 'game' ? screen.source : screen.page
     visit({ page: 'game', art, source })
   }
-  const parent: 'home' | 'gallery' | 'collection' =
-    screen.page === 'game'
+  function viewArtwork(art: LevelSpec) {
+    const source =
+      screen.page === 'viewer' ? screen.source : screen.page === 'room' ? 'room' : 'gallery'
+    visit({ page: 'viewer', art, source }, screen.page === 'viewer')
+  }
+  const parent: Menu =
+    screen.page === 'game' || (screen.page === 'viewer' && album.get(screen.art.id)?.completed)
       ? screen.source
-      : screen.page === 'viewer' && album.get(screen.art.id)?.completed
-        ? 'gallery'
+      : screen.page === 'room'
+        ? (screen.source ?? 'home')
         : 'home'
   function goBack() {
     if (!returnThroughHistory(parent)) visit({ page: parent }, true)
   }
+  function goRoom() {
+    if (screen.page === 'room') return
+    if (
+      unlocked &&
+      ((!bonus.started && !bonus.completed) || (playing && level.mode === 20 && isWon(game)))
+    )
+      replayLight()
+    else if (playing && game.n !== 3 && isWon(game)) sound.play('finish')
+    const source = screen.page === 'game' || screen.page === 'viewer' ? screen.source : screen.page
+    if (source === 'room') return goBack()
+    // On a win, replace the puzzle so Back leads to its originating menu.
+    visit({ page: 'room', source }, screen.page === 'game' || screen.page === 'viewer')
+  }
 
-  const works = collection.map((art) => {
-    const { game, completed } = album.get(art.id)!
-    return {
-      art,
-      game,
-      completed,
-      started: hasProgress(game),
-      training: game.n === 3,
-      solved: isWon(game),
-    }
-  })
-  const finished = works.filter((item) => item.completed)
-  const resumed =
-    recent.map((id) => works.find((w) => w.art.id === id && w.started)).find(Boolean) ??
-    works.find((w) => w.started)
-  const featured = resumed ?? works.find((item) => !item.completed)
   function turn(id: number) {
     sound.unlock()
     sound.play('turn', id)
@@ -235,17 +307,22 @@ export function useGame() {
     last,
     history,
     notice: notice || instructions(game, lit),
-    level: levelFor(game.n),
+    level,
     screen,
     parent,
     goBack,
     works,
+    bonus,
+    unlocked,
+    roomArrival,
+    goRoom,
+    replayLight,
     finished,
     featured,
     goHome: () => visit({ page: 'home' }),
     goCollection: () => visit({ page: 'collection' }),
     goGallery: () => visit({ page: 'gallery' }),
-    viewArtwork: (art: LevelSpec) => visit({ page: 'viewer', art }, screen.page === 'viewer'),
+    viewArtwork,
     openArtwork,
     supportsMediaMode: sound.supportsMediaMode,
     testSound,

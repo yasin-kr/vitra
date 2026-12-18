@@ -1,25 +1,39 @@
-import { collection, type LevelSpec } from '../domain'
+import { allArtworks, bonus, type LevelSpec } from '../domain'
 
-type Menu = 'home' | 'collection' | 'gallery'
+type RootMenu = 'home' | 'collection' | 'gallery'
+export type Menu = RootMenu | 'room'
 export type Screen =
-  | { page: Menu }
+  | { page: RootMenu }
+  | { page: 'room'; source?: RootMenu }
   | { page: 'game'; art: LevelSpec; source: Menu }
-  | { page: 'viewer'; art: LevelSpec }
+  | { page: 'viewer'; art: LevelSpec; source: 'gallery' | 'room' }
+
+export function accessibleScreen(screen: Screen, unlocked: boolean): Screen {
+  if (!unlocked && 'art' in screen && screen.art.id === bonus.id) return { page: 'room' }
+  return screen
+}
 
 export function readScreen(): Screen {
   const params = new URLSearchParams(window.location.search)
-  const art = collection.find((item) => item.slug === params.get('eser'))
+  const from = window.history.state?.vitraFrom
+  const art = allArtworks.find((item) => item.slug === params.get('eser'))
   if (art) {
-    const from = window.history.state?.vitraFrom
-    return {
-      page: 'game',
-      art,
-      source: from === 'home' || from === 'gallery' ? from : 'collection',
-    }
+    const source: Menu =
+      from === 'home' || from === 'gallery' || from === 'room' || from === 'collection'
+        ? from
+        : art.id === bonus.id
+          ? 'room'
+          : 'collection'
+    return { page: 'game', art, source }
+  }
+  if (params.get('sayfa') === 'isik-odasi') {
+    return { page: 'room', source: from === 'gallery' || from === 'collection' ? from : 'home' }
   }
   if (params.get('sayfa') === 'galerim') {
-    const viewed = collection.find((item) => item.slug === params.get('vitray'))
-    return viewed ? { page: 'viewer', art: viewed } : { page: 'gallery' }
+    const viewed = allArtworks.find((item) => item.slug === params.get('vitray'))
+    return viewed
+      ? { page: 'viewer', art: viewed, source: from === 'room' ? 'room' : 'gallery' }
+      : { page: 'gallery' }
   }
   return { page: params.get('sayfa') === 'koleksiyonlar' ? 'collection' : 'home' }
 }
@@ -30,11 +44,15 @@ export function writeScreen(screen: Screen, from: Screen, replace = false) {
     const q = url.searchParams
     for (const key of ['eser', 'sayfa', 'vitray']) q.delete(key)
     if (screen.page === 'collection') q.set('sayfa', 'koleksiyonlar')
+    if (screen.page === 'room') q.set('sayfa', 'isik-odasi')
     if (screen.page === 'gallery' || screen.page === 'viewer') q.set('sayfa', 'galerim')
     if (screen.page === 'viewer') q.set('vitray', screen.art.slug)
     if (screen.page === 'game') q.set('eser', screen.art.slug)
     if (replace) {
-      window.history.replaceState(screen.page === 'viewer' ? window.history.state : null, '', url)
+      const keepSource =
+        screen.page === 'viewer' ||
+        (screen.page === 'room' && screen.source === window.history.state?.vitraFrom)
+      window.history.replaceState(keepSource ? window.history.state : null, '', url)
     } else {
       window.history.pushState({ vitraFrom: from.page }, '', url)
     }
