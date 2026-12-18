@@ -8,7 +8,7 @@
 
 **Galerim** yalnızca tamamladığın vitrayları gösterir. Eseri büyütmek için üzerine dokun. Işığı parmağınla veya farenle gezdir. Birden fazla eser varsa oklarla aralarında geçiş yapabilirsin. Galeride gezinmek kaldığın yeri değiştirmez. Üç parçalık eğitim galerine eklenmez.
 
-Üyelik gerektirmeyen Türkçe vitray bulmacası. Altı eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. İpucu düğmesi ya da H tuşu yuvayı ve gereken dönüşü gösterir.
+Üyelik gerektirmeyen Türkçe vitray bulmacası. Altı eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. Normal vitraylarda İpucu düğmesi veya H tuşu seçili camın ve yuvasının kenarlarını birlikte aydınlatır. Camı çevirsen veya başka birini seçsen bile işaretli cam yerleşene kadar ışık kalır.
 
 | Eser | Parça sayısı |
 | --- | --- |
@@ -22,7 +22,13 @@
 
 Her eserin kaydı ayrıdır. Sol üstteki ok geldiğin ekrana döner. VİTRA logosuyla ana sayfaya geçebilirsin. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
 
-İlerleme ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. Önceki sürümlerin kayıtları ve tamamlanma rozetleri korunur.
+### Hayat Ağacı ve haklar
+
+Gizli şaheser ilk açıldığında tamamlanmış vitray 5 saniye görünür. Ardından 20 cam da ayrılır ve boş çerçeve kalır. İlk camı hafızandan yerleştir. Her doğru hamle, yerleşen camla ortak kenarı bulunan boş yuvaları açar. **Hatırla** vitrayın tamamını 2 saniyeliğine gösterir. Bu bulmacada 3 ücretsiz Hatırla hakkı vardır. İpucu ve Geri al kapalıdır.
+
+Her normal vitrayda 3 ücretsiz ipucu bulunur. Kelebek Bahçesi eğitimi ile tam vitray aynı sayacı kullanır. İlk yönlendirme ücretsizdir. Altı ana vitrayı ilk kez tamamladığında normal vitraylar arasında kullanabileceğin toplam 2 ek ipucu kazanırsın. Önce eserin kendi hakları, ardından ortak haklar kullanılır. Eski kayıtlarında koleksiyonu tamamladıysan ödül otomatik tanımlanır. Bir eseri yeniden oynamak haklarını yenilemez.
+
+İlerleme, haklar ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. Önceki sürümlerin kayıtları ve tamamlanma rozetleri korunur.
 
 ## Geliştirme
 
@@ -44,6 +50,9 @@ npm run dev
 | --- | --- |
 | src/domain/level.ts ve eser dosyaları | Eserlerin SVG koordinatları, cam sınırları, tepsi sıralaması ve başlangıç açıları |
 | src/domain/game.ts | Seçme, döndürme, yerleştirme ve tamamlama kuralları |
+| src/domain/hayat.ts | Bulmacanın tamamını kaplayan 20 cam ve paylaşılan kenarlardan türetilen komşular |
+| src/domain/credits.ts | Eser hakları, koleksiyon ödülleri ve isteğe bağlı reklam sağlayıcısı |
+| src/game/useAssistance.ts | Ön gösterim, dağılma, ipucu ve hatırlama süreleri |
 | src/domain/storage.ts | Kayıtları doğrulama ve geri yükleme |
 | src/game/geometry.ts | Parmak teması, ekran ölçeği, yuva mesafesi ve konum dönüşümleri |
 | src/game/useMovement.ts | Fare, kalem ve dokunma olayları, yakalama, iptal ve animasyon süresi |
@@ -55,6 +64,10 @@ npm run dev
 | tests ve e2e | Oyun mantığı ve tarayıcı etkileşimleri |
 
 Bir camın tepside, sürükleme sırasında ve vitraya yerleştiğinde kullandığı sınır aynı SVG yoludur. Kullanıcı camı bıraktığında taşıyıcı, ekran koordinatları hesaplanan yuvaya doğru ilerler. Camın son konumu sabit kalır. Parıltı ayrı bir katmanda gösterilir. Hareketi azaltma ayarı açıkken cam doğrudan yerleşir.
+
+### Ödüllü reklam bağlantısı
+
+Bu sürümde reklam gösterilmez. Reklam bağlantısı olmadan hak bitince yardım düğmesi devre dışı kalır. İleride mobil uygulamada `useAssistance` içindeki `createCredits` çağrısına `RewardedAdProvider` verilebilir. Sağlayıcı yalnızca doğrulanmış bir izleme sonucunda benzersiz bir `receiptId` döndürmelidir. Her doğrulanmış izleme, normal oyunda bir ortak ipucu veya şaheserde o esere özel bir hatırlama verir. İptal, hata ve yinelenen kimlikler ödül vermez. Tarayıcıdaki kayıt yereldir. Gerçek reklamlar için izleme onayını ve ödül kimliğinin tekilliğini sunucuda da doğrulayın.
 
 ## Yayın
 
