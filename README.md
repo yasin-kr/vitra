@@ -1,6 +1,10 @@
 # VİTRA · Işığın İzinde
 
-[İlk koleksiyonu aç](https://yasin-kr.github.io/vitra/)
+[Ana sayfa](https://yasin-kr.github.io/vitra/) · [Koleksiyonlar](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar) · [Galerim](https://yasin-kr.github.io/vitra/?sayfa=galerim)
+
+**Kaldığın yerden devam et** en son üzerinde çalıştığın yarım vitrayı açar. Yarım kalan eser yoksa ilk eksik vitrayı önerir. Tüm eserler bitince ana sayfadan doğrudan galerine geçebilirsin.
+
+**Galerim** yalnızca tamamladığın vitrayları gösterir. Eseri büyütmek için üzerine dokun. Işığı parmağınla veya farenle gezdir. Birden fazla eser varsa oklarla aralarında geçiş yapabilirsin. Galeride gezinmek kaldığın yeri değiştirmez. Üç parçalık eğitim galerine eklenmez.
 
 Üyelik gerektirmeyen Türkçe vitray bulmacası. Altı eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. İpucu düğmesi ya da H tuşu yuvayı ve gereken dönüşü gösterir.
 
@@ -13,9 +17,9 @@
 | [Kutup Baykuşu](https://yasin-kr.github.io/vitra/?eser=baykus) | 16 |
 | [Tavus Kuşu](https://yasin-kr.github.io/vitra/?eser=tavus) | 18 |
 
-Her eserin kaydı ayrıdır. Sol üstteki ok koleksiyona döner. **Devam et** en son üzerinde çalıştığın yarım vitrayı açar. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
+Her eserin kaydı ayrıdır. Sol üstteki ok geldiğin ekrana döner. VİTRA logosuyla ana sayfaya geçebilirsin. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
 
-İlerleme ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. 0.3 sürümündeki iki vitrayın kayıtları okunur.
+İlerleme ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. Önceki sürümlerin kayıtları ve tamamlanma rozetleri korunur.
 
 ## Geliştirme
 
@@ -40,6 +44,7 @@ npm run dev
 | src/domain/storage.ts | Kayıtları doğrulama ve geri yükleme |
 | src/game/geometry.ts | Parmak teması, ekran ölçeği, yuva mesafesi ve konum dönüşümleri |
 | src/game/useMovement.ts | Fare, kalem ve dokunma olayları, yakalama, iptal ve animasyon süresi |
+| src/game/screens.ts | Ana sayfa, koleksiyon, oyun, galeri ve büyütülmüş eser bağlantıları |
 | src/game/useGame.ts | Tur, geri alma, geri bildirim ve ses olayları |
 | src/components | Vitray, camlar, tepsi, yardım ve arka plan |
 | src/audio | Gerçek cam kayıtları, ses önbelleği ve oynatma |
