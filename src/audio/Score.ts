@@ -1,0 +1,343 @@
+import {
+  notesAt,
+  settings,
+  signature,
+  type Instrument,
+  type Note,
+  type ScoreMix,
+} from './scoreMusic'
+export type { ScoreMix } from './scoreMusic'
+
+// The hammer and the upper string modes decay faster than the soundboard.
+// Each voice uses the browser's band-limited tables instead of running a
+// sample-generation loop on the UI thread while someone is dragging glass.
+const harmonics = {
+  piano: [1, 0.52, 0.19, 0.055, 0.04, 0.011],
+  hammer: [0.46, 0.74, 0.58, 0.33, 0.25, 0.13, 0.04, 0.055, 0.019],
+  strings: [1, 0.36, 0.24, 0.13, 0.082, 0.059, 0.039, 0.025, 0.013],
+  harp: [1, 0.24, 0.32, 0.028, 0.115, 0.03, 0.04],
+  crystal: [1, 0.053, 0.022, 0.06, 0.004, 0.012],
+}
+
+function wave(ctx: AudioContext, partials: number[]) {
+  const imag = Float32Array.of(0, ...partials)
+  return ctx.createPeriodicWave(new Float32Array(imag.length), imag)
+}
+
+function gain(ctx: AudioContext, level: number, target: AudioNode) {
+  const bus = ctx.createGain()
+  bus.gain.value = level
+  bus.connect(target)
+  return bus
+}
+
+// Small, decorrelated stereo buffers, built once per context. A short dark
+// impulse adds early reflections to the longer releases of the instruments.
+function noise(ctx: AudioContext, impulse: boolean) {
+  const rate = impulse ? ctx.sampleRate : 12000
+  const buffer = ctx.createBuffer(2, Math.round(rate * (impulse ? 0.92 : 3.73)), rate)
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel)
+    let damped = 0
+    let decay = 1
+    const factor = Math.exp(-6.8 / data.length)
+    for (let i = 0; i < data.length; i++) {
+      const input = Math.random() * 2 - 1
+      if (impulse) {
+        damped = 0.64 * damped + 0.36 * input
+        data[i] = damped * decay * Math.min(1, Math.max(0, (i / rate - 0.019) * 40))
+        decay *= factor
+      } else {
+        data[i] = input
+      }
+    }
+  }
+  return buffer
+}
+
+function fade(param: AudioParam, value: number, now: number, seconds: number) {
+  param.setTargetAtTime(value, now, seconds)
+}
+
+export class Score {
+  private mix?: ScoreMix
+  private readonly waves
+  private readonly music: GainNode
+  private readonly ambience: GainNode
+  private readonly backing: GainNode
+  private readonly colour: BiquadFilterNode
+  private readonly room: ConvolverNode
+  private readonly reflections: GainNode
+  private readonly breeze: BiquadFilterNode
+  private readonly wind: GainNode
+  private air?: AudioBuffer
+  private loop?: AudioBufferSourceNode
+  private readonly sources = new Set<AudioScheduledSourceNode>()
+  private timer?: ReturnType<typeof setTimeout>
+  private next = 0
+  private step = 0
+  private barTime?: ScoreMix['time']
+  private cueReady = 0
+  private nextBird = 0
+  private disposed = false
+
+  constructor(
+    private readonly ctx: AudioContext,
+    destination: AudioNode = ctx.destination,
+  ) {
+    this.music = gain(ctx, 0, destination)
+    this.ambience = gain(ctx, 0, destination)
+    this.colour = ctx.createBiquadFilter()
+    this.colour.type = 'lowpass'
+    this.colour.Q.value = -0.7
+    this.colour.frequency.value = 3200
+    this.colour.connect(this.music)
+    this.backing = gain(ctx, 1, this.colour)
+    this.reflections = gain(ctx, 0.22, this.music)
+    this.room = ctx.createConvolver()
+    this.colour.connect(this.room)
+    this.room.connect(this.reflections)
+    this.wind = gain(ctx, 0, this.ambience)
+    this.breeze = ctx.createBiquadFilter()
+    this.breeze.type = 'lowpass'
+    this.breeze.Q.value = -2
+    this.breeze.connect(this.wind)
+    this.waves = {
+      piano: wave(ctx, harmonics.piano),
+      hammer: wave(ctx, harmonics.hammer),
+      strings: wave(ctx, harmonics.strings),
+      crystal: wave(ctx, harmonics.crystal),
+      harp: wave(ctx, harmonics.harp),
+    }
+    ctx.addEventListener('statechange', this.sync)
+    globalThis.document?.addEventListener('visibilitychange', this.sync)
+  }
+
+  update(mix: ScoreMix) {
+    if (this.disposed) return
+    this.mix = mix
+    this.sync()
+  }
+
+  private active() {
+    return !this.disposed && this.ctx.state === 'running' && !globalThis.document?.hidden
+  }
+
+  private sync = () => {
+    const mix = this.mix
+    if (!mix || this.disposed) return
+    const now = this.ctx.currentTime
+    const playing = this.active()
+    const music = playing ? mix.music : 0
+    const ambience = playing ? mix.ambience : 0
+    const profile = settings[mix.time]
+    const room = mix.page === 'room'
+    const game = mix.page === 'game'
+    fade(this.music.gain, music * (game ? 0.82 : 1), now, music ? 0.19 : 0.012)
+    fade(this.ambience.gain, ambience * (game ? 0.65 : 1), now, ambience ? 0.25 : 0.012)
+    fade(this.reflections.gain, room ? 0.45 : game ? 0.19 : 0.27, now, 0.74)
+    fade(this.colour.frequency, profile.brightness * (room ? 0.84 : 1), now, 1.2)
+    fade(this.wind.gain, profile.breeze * (room ? 0.038 : 0.061), now, 1)
+    if (music && !this.room.buffer) this.room.buffer = noise(this.ctx, true)
+    if (ambience && !this.loop) {
+      this.air ??= noise(this.ctx, false)
+      this.loop = this.ctx.createBufferSource()
+      this.loop.buffer = this.air
+      this.loop.loop = true
+      this.loop.connect(this.breeze)
+      this.loop.start()
+      this.nextBird = now + 2 + Math.random() * 4
+    } else if (!ambience && this.loop) {
+      const old = this.loop
+      old.onended = () => old.disconnect()
+      old.stop(now + 0.08)
+      this.loop = undefined
+    }
+    if (!music && !ambience) {
+      clearTimeout(this.timer)
+      this.timer = undefined
+      for (const source of this.sources) source.stop(now + 0.08)
+      return
+    }
+    if (this.timer === undefined) {
+      this.next = now + 0.046
+      this.tick()
+    }
+  }
+
+  // Schedule on the audio clock, waking once per eighth note. If the device
+  // sleeps, continue where it left off without rushing through missed bars.
+  private tick = () => {
+    this.timer = undefined
+    const mix = this.mix
+    if (!mix || !this.active()) return
+    const now = this.ctx.currentTime
+    const at = Math.max(now + 0.016, this.next)
+    // Let the current harmony resolve before changing key voicing or tempo.
+    // The ambience, low-pass and scene gains are already fading in sync().
+    if (!this.barTime || this.step % 8 === 0) this.barTime = mix.time
+    if (mix.music) {
+      const arrangement = this.barTime === mix.time ? mix : { ...mix, time: this.barTime }
+      for (const note of notesAt(arrangement, this.step)) this.play(note, at, this.backing)
+    }
+    if (mix.ambience) {
+      const daylight = mix.time === 'day' || mix.time === 'morning'
+      const outdoors = mix.page === 'home' || mix.page === 'collection'
+      if (this.step % 4 === 0) {
+        const cutoff = mix.page === 'room' ? 260 : outdoors ? 960 : 480
+        fade(this.breeze.frequency, cutoff * (0.63 + Math.random() * 0.67), at, 1.3)
+      }
+      if (outdoors && daylight && at >= this.nextBird) {
+        this.bird(at)
+        this.nextBird = at + (mix.time === 'morning' ? 14 : 31) + Math.random() * 24
+      }
+    }
+    const beat = 30 / settings[this.barTime].bpm
+    this.next = at + beat * (this.step % 2 ? 0.978 : 1.022)
+    this.step++
+    this.timer = setTimeout(this.tick, Math.max(40, (this.next - now - 0.22) * 1000))
+  }
+
+  private voice(target: AudioNode, pan: number) {
+    const ctx = this.ctx
+    const source = ctx.createOscillator()
+    const stereo = ctx.createStereoPanner()
+    stereo.pan.value = pan
+    stereo.connect(target)
+    const volume = gain(ctx, 0, stereo)
+    source.connect(volume)
+    this.sources.add(source)
+    source.onended = () => {
+      source.disconnect()
+      volume.disconnect()
+      stereo.disconnect()
+      this.sources.delete(source)
+    }
+    return { source, envelope: volume.gain }
+  }
+
+  private bird(at: number) {
+    const pan = Math.random() * 1.4 - 0.7
+    const hz = 1840 + Math.random() * 620
+    for (const [delay, rate, length] of [
+      [0, 1, 0.14],
+      [0.18, 1.09, 0.092],
+      [0.31, 0.92, 0.16],
+    ]) {
+      const t = at + delay
+      const { source, envelope } = this.voice(this.ambience, pan)
+      source.frequency.setValueAtTime(hz * rate, t)
+      source.frequency.exponentialRampToValueAtTime(hz * rate * 1.23, t + length * 0.34)
+      source.frequency.exponentialRampToValueAtTime(hz * rate * 0.85, t + length)
+      envelope.setValueAtTime(0, t)
+      envelope.linearRampToValueAtTime(0.009, t + 0.024)
+      envelope.exponentialRampToValueAtTime(0.00001, t + length)
+      source.start(t)
+      source.stop(t + length)
+    }
+  }
+
+  private play(note: Note, at: number, target: AudioNode) {
+    const { instrument, strength, seconds, key, pan } = note
+    const hz = 440 * 2 ** ((key - 69) / 12)
+    const start = at + note.delay + Math.random() * 0.008
+    const level = strength * (0.92 + Math.random() * 0.15)
+    const bowed = instrument === 'strings'
+    const tone = (
+      table: keyof typeof harmonics,
+      ratio: number,
+      volume: number,
+      length: number,
+      offset: number,
+    ) => {
+      const { source, envelope } = this.voice(target, pan + offset)
+      source.setPeriodicWave(this.waves[table])
+      source.frequency.value = hz * ratio
+      envelope.setValueAtTime(0, start)
+      if (bowed) {
+        const peak = start + length * 0.33
+        source.detune.setValueAtTime(-3, start)
+        source.detune.linearRampToValueAtTime(2, peak)
+        source.detune.linearRampToValueAtTime(-1, start + length)
+        envelope.linearRampToValueAtTime(volume, peak)
+        envelope.linearRampToValueAtTime(volume * 0.72, start + length * 0.63)
+        envelope.linearRampToValueAtTime(0, start + length)
+      } else {
+        const attack = table === 'hammer' ? 0.003 : table === 'crystal' ? 0.025 : 0.009
+        envelope.linearRampToValueAtTime(volume, start + attack)
+        envelope.exponentialRampToValueAtTime(volume * 0.001, start + length)
+      }
+      source.start(start)
+      source.stop(start + length)
+    }
+    tone(instrument, 1, level, seconds, 0)
+    if (bowed) tone('strings', 1.0038, level * 0.62, seconds * 0.96, 0.22)
+    if (instrument === 'piano') {
+      tone('piano', 1.0016, level * 0.41, seconds * 0.85, -0.09)
+      tone('hammer', 1.0043, level * 0.38, 0.47, 0.08)
+    }
+    if (instrument === 'harp') tone('hammer', 2.006, level * 0.42, 0.73, 0.12)
+    if (instrument === 'crystal') tone('crystal', 2.708, level * 0.16, seconds * 0.32, -0.18)
+  }
+
+  private flourish(full: boolean, index: number) {
+    const now = this.ctx.currentTime
+    if (!this.active() || !this.mix?.music || now < this.cueReady) return
+    // Repeated taps must not stack multiple copies of the entire fanfare.
+    this.cueReady = now + (full ? 2.5 : 0.15)
+    const start = now + (full ? 0.036 : 0.35)
+    const cue = (
+      instrument: Instrument,
+      key: number,
+      delay: number,
+      strength: number,
+      seconds: number,
+      pan: number,
+    ) => this.play({ instrument, key, delay, strength, seconds, pan }, start, this.colour)
+    const duck = this.backing.gain
+    duck.cancelScheduledValues(now)
+    fade(duck, 0.19, now, 0.12)
+    fade(duck, 1, start + (full ? 3.3 : 1.48), 0.68)
+    if (full) {
+      const timing = [0, 0.23, 0.431, 0.644, 1.018, 1.354]
+      signature.forEach((key, i) =>
+        cue('crystal', key, timing[i], 0.154, 3.6, i % 2 ? 0.22 : -0.22),
+      )
+      cue('strings', 44, 0, 0.086, 2.25, -0.31)
+      cue('strings', 51, 0, 0.061, 2.19, 0.3)
+      ;[70, 73, 78, 80, 85].forEach((key, i) =>
+        cue('harp', key, 1.478 + i * 0.134, 0.072, 2.8, 0.15),
+      )
+    } else {
+      cue('crystal', signature[index] ?? 78, 0, 0.197, 4.9, 0)
+    }
+    const resolution = full ? 2.037 : 0.18
+    cue('piano', 42, resolution, 0.12, 4.1, -0.23)
+    cue('strings', 49, resolution - 0.16, 0.069, 3.4, 0.32)
+    if (full) cue('piano', 73, resolution, 0.113, 4.3, 0.11)
+  }
+
+  finish(index: number) {
+    this.flourish(false, index)
+  }
+
+  reveal() {
+    this.flourish(true, 0)
+  }
+
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    clearTimeout(this.timer)
+    this.ctx.removeEventListener('statechange', this.sync)
+    globalThis.document?.removeEventListener('visibilitychange', this.sync)
+    for (const source of this.sources) source.stop()
+    this.sources.clear()
+    this.loop?.stop()
+    this.loop?.disconnect()
+    this.room.disconnect()
+    this.colour.disconnect()
+    this.music.disconnect()
+    this.ambience.disconnect()
+  }
+}

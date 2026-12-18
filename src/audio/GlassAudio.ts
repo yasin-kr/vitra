@@ -1,5 +1,7 @@
 import { cues, peakCurve, recordings, type GlassCue } from './resonance'
 
+import { Score, type ScoreMix } from './Score'
+
 const mediaKey = 'vitra.media.v1'
 type AudioSession = { type: string }
 function getSession(): AudioSession | undefined {
@@ -32,6 +34,10 @@ export class GlassAudio {
   private mediaMode = this.supportsMediaMode && savedMediaMode()
   private previousSession?: string
   private context?: AudioContext
+  private score?: Score
+  private mix?: ScoreMix
+  private effects = 1
+  private glass?: GainNode
   private output?: WaveShaperNode
   private resuming?: Promise<void>
   private readonly voices = new Set<Voice>()
@@ -105,6 +111,50 @@ export class GlassAudio {
     }
   }
 
+  // A single audio clock drives all scenes, including the iris and the final chord.
+  private applyMix() {
+    const ctx = this.context
+    if (!ctx || !this.mix || ctx.state === 'closed') return
+    this.glass?.gain.setTargetAtTime?.(this.effects, ctx.currentTime, 0.015)
+    if (typeof ctx.createOscillator !== 'function') return
+    try {
+      if (this.enabled && !this.score && (this.mix.music || this.mix.ambience)) {
+        this.score = new Score(ctx)
+      }
+      this.score?.update(this.enabled ? this.mix : { ...this.mix, music: 0, ambience: 0 })
+    } catch {
+      // A limited audio implementation can still play decoded contact sounds.
+      this.score?.dispose()
+      this.score = undefined
+    }
+  }
+
+  setMix(mix: ScoreMix, effects: number) {
+    this.mix = mix
+    this.effects = effects
+    this.applyMix()
+  }
+
+  private cue(index?: number) {
+    if (!this.enabled || document.hidden || !this.mix?.music) return
+    this.unlock()
+    const ctx = this.context
+    const start = () => {
+      if (ctx !== this.context || !this.enabled || document.hidden) return
+      if (index === undefined) this.score?.reveal()
+      else this.score?.finish(index)
+    }
+    if (ctx?.state === 'running') start()
+    else void this.resuming?.then(start).catch(() => {})
+  }
+
+  reveal() {
+    this.cue()
+  }
+  finish(index: number) {
+    this.cue(index)
+  }
+
   testSound(): void {
     if (!this.enabled || typeof document === 'undefined' || document.hidden) return
     this.setMediaMode(true)
@@ -122,12 +172,18 @@ export class GlassAudio {
         if (!Constructor) return
         this.applySession(true)
         const ctx = new Constructor({ latencyHint: 'interactive' })
+        this.score?.dispose()
+        this.score = undefined
         this.context = ctx
         this.resuming = undefined
         this.output = ctx.createWaveShaper()
         this.output.curve = peakCurve
         this.output.oversample = '2x'
-        this.output.connect(ctx.destination)
+        this.glass = ctx.createGain()
+        this.glass.gain.value = this.effects
+        this.glass.connect(ctx.destination)
+        this.output.connect(this.glass)
+        this.applyMix()
         document.addEventListener('visibilitychange', this.visibilityChanged)
         this.buffers.clear()
         for (const url of recordings) void this.decode(this.context, url)
@@ -147,18 +203,19 @@ export class GlassAudio {
     }
   }
 
-  setEnabled(on: boolean): void {
+  setEnabled(on: boolean, prefetch = true): void {
     this.enabled = on
+    this.applyMix()
     if (!on) {
       this.setMediaMode(false)
       this.silence()
-    } else if (typeof window !== 'undefined') {
+    } else if (prefetch && typeof window !== 'undefined') {
       for (const url of recordings) void this.read(url)
     }
   }
 
   play(kind: GlassCue, pieceId = 0): void {
-    if (!this.enabled || typeof window === 'undefined' || document.hidden) return
+    if (!this.effects || !this.enabled || typeof window === 'undefined' || document.hidden) return
     if (!this.context || this.context.state !== 'running') this.unlock()
     const ctx = this.context
     const output = this.output
@@ -182,6 +239,7 @@ export class GlassAudio {
           ctx !== this.context ||
           ctx.state !== 'running' ||
           this.requests.get(kind) !== token ||
+          !this.effects ||
           !this.enabled ||
           document.hidden ||
           performance.now() - requestedAt > 1200
@@ -229,6 +287,7 @@ export class GlassAudio {
 
   private visibilityChanged = () => {
     if (document.hidden) this.silence()
+    else if (this.context && this.enabled) this.unlock()
   }
 
   dispose(): void {
@@ -237,6 +296,10 @@ export class GlassAudio {
       document.removeEventListener('visibilitychange', this.visibilityChanged)
     }
     const ctx = this.context
+    this.score?.dispose()
+    this.score = undefined
+    this.glass?.disconnect?.()
+    this.glass = undefined
     this.context = undefined
     this.resuming = undefined
     this.output?.disconnect()
