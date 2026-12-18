@@ -813,42 +813,6 @@ h1 {
   }
 }
 
-/* Keep the title centred and the artwork controls outside the board. */
-h1 {
-  position: relative;
-}
-.change-art {
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 5px);
-  transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
-  color: var(--gold);
-  border-radius: 50%;
-}
-.change-art::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1px solid #f0cd8c66;
-  border-radius: 50%;
-  background: #082a3044;
-}
-.change-art svg {
-  position: relative;
-  width: 18px;
-  height: 18px;
-}
-.change-art:hover::before,
-.change-art:focus-visible::before {
-  border-color: var(--gold);
-}
-.koi .change-art {
-  left: auto;
-  right: calc(100% + 5px);
-  transform: translateY(-50%) rotate(180deg);
-}
 .koi .progress {
   gap: clamp(7px, min(2.45vw, 1.65svh), 13px);
   width: min(78vw, 355px);
@@ -903,12 +867,5 @@ h1 {
   .koi .progress {
     width: 94%;
     gap: min(1.9vw, 10px);
-  }
-  .change-art {
-    width: 34px;
-    height: 34px;
-  }
-  .change-art::before {
-    inset: 4px;
   }
 }
