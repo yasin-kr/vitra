@@ -1,0 +1,112 @@
+export type Mode = 3 | 9
+
+type Box = readonly [x: number, y: number, width: number, height: number]
+
+export type Piece = {
+  id: number
+  name: string
+  flare: string
+  box: Box
+  /** If omitted, the texture is already at its final position in the artwork. */
+  src?: Box
+  d: string
+}
+
+export type LevelSpec = {
+  id: string
+  title: string
+  viewBox: Box
+  pieces: readonly Piece[]
+  modes: Record<
+    Mode,
+    {
+      /** Tray order and refill order use piece IDs. */
+      deck: readonly number[]
+      /** Quarter turns indexed by piece ID, not by position in the deck. */
+      rotation: readonly number[]
+    }
+  >
+}
+
+export const pieces: readonly Piece[] = [
+  {
+    id: 0,
+    name: 'Turkuaz',
+    flare: '#04ffe8',
+    box: [151, 487, 201, 124],
+    src: [86, 1212, 170, 140],
+    d: 'M151 490 C201 484 245 501 274 530 C302 557 311 588 352 610 C302 607 242 613 208 585 C180 564 171 520 151 490Z',
+  },
+  {
+    id: 1,
+    name: 'Mavi',
+    flare: '#168dff',
+    box: [582, 487, 196, 122],
+    src: [382, 1234, 193, 107],
+    d: 'M582 607 C620 584 632 547 657 523 C688 492 729 481 778 492 C759 524 753 556 722 583 C694 609 638 608 582 607Z',
+  },
+  {
+    id: 2,
+    name: 'Kehribar',
+    flare: '#ff8b18',
+    box: [563, 788, 106, 130],
+    src: [711, 1222, 126, 127],
+    d: 'M574 788 C602 818 658 838 668 895 C642 911 599 926 567 911 C555 876 580 831 574 788Z',
+  },
+  {
+    id: 3,
+    name: 'Gül pembesi',
+    flare: '#ff847f',
+    box: [365, 229, 102, 139],
+    d: 'M365 242 Q403 229 438 231 Q454 235 465 260 L466 353 Q436 352 409 365 Q392 274 365 242Z',
+  },
+  {
+    id: 4,
+    name: 'Yakut',
+    flare: '#ff3a65',
+    box: [287, 789, 87, 131],
+    d: 'M361 789 C365 825 385 879 356 909 Q330 929 297 913 Q275 893 301 858 C317 836 344 828 361 789Z',
+  },
+  {
+    id: 5,
+    name: 'Deniz yeşili',
+    flare: '#13dfca',
+    box: [649, 448, 133, 78],
+    d: 'M650 525 Q658 507 662 478 C690 452 742 439 779 458 L782 485 Q754 485 748 488 Q693 482 650 525Z',
+  },
+  {
+    id: 6,
+    name: 'Zeytin yeşili',
+    flare: '#b6cb4e',
+    box: [207, 973, 152, 111],
+    d: 'M208 996 Q251 951 302 997 C325 1017 324 1059 356 1081 C318 1084 304 1036 265 1018 Q233 990 208 996Z',
+  },
+  {
+    id: 7,
+    name: 'Lacivert',
+    flare: '#267ff9',
+    box: [694, 560, 108, 87],
+    d: 'M694 603 C713 591 727 585 748 561 Q793 555 797 592 Q801 624 780 645 C745 639 749 609 694 603Z',
+  },
+  {
+    id: 8,
+    name: 'Su yeşili',
+    flare: '#bcf8c4',
+    box: [546, 264, 147, 148],
+    d: 'M546 380 Q575 329 598 301 Q617 278 636 263 L693 295 Q681 327 654 350 C622 376 590 390 566 411 Q558 396 546 380Z',
+  },
+]
+
+export const level: LevelSpec = {
+  id: 'bahce.01',
+  title: 'Kelebek Bahçesi',
+  viewBox: [-20, 187, 974, 974],
+  pieces,
+  modes: {
+    3: { deck: [0, 1, 2], rotation: [0, -1, -2] },
+    9: {
+      deck: [0, 4, 8, 6, 1, 3, 7, 2, 5],
+      rotation: [-1, -3, -2, 0, -2, -3, -1, -2, -1],
+    },
+  },
+}
