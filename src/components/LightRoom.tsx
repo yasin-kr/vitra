@@ -205,14 +205,14 @@ export function LightRoom({ ui }: { ui: GameController }) {
     ? bonus.started
       ? 'Hayat Ağacı’na devam et'
       : bonus.solved
-        ? 'Hayat Ağacı’nı gör'
+        ? 'Hayat Ağacı’nı aç'
         : 'Hayat Ağacı’nı oyna'
     : target.started
       ? 'Devam et · ' + target.art.title
       : target.art.title + ' ile ' + (lit ? 'devam et' : 'başla')
   function choose() {
-    if (target.solved && target.completed) ui.viewArtwork(target.art)
-    else ui.openArtwork(target.art)
+    // The finished board also offers a replay of the opening sequence.
+    ui.openArtwork(target.art)
   }
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {

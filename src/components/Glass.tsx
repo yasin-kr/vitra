@@ -96,6 +96,15 @@ export const Definitions = memo(function Definitions({
             <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
           )}
         </clipPath>
+        {mode === 20 &&
+          pieces.map(({ id, d, box: [x, y, w, h] }) => (
+            <clipPath key={id} id={'tap' + id} clipPathUnits="objectBoundingBox">
+              <path
+                d={d}
+                transform={'scale(' + 1 / w + ' ' + 1 / h + ') translate(' + -x + ' ' + -y + ')'}
+              />
+            </clipPath>
+          ))}
         {pieces.map((p) => (
           <GlassCut key={p.id} piece={p} />
         ))}
@@ -112,7 +121,15 @@ function Sweep({ piece: p }: { piece: Piece }) {
     </g>
   )
 }
-export function Tile({ piece: p, turns }: { piece: Piece; turns: number }) {
+export function Tile({
+  piece: p,
+  turns,
+  guided,
+}: {
+  piece: Piece
+  turns: number
+  guided: boolean
+}) {
   const tile = useRef<SVGSVGElement>(null)
   const angle = useRef(turns)
   useLayoutEffect(() => {
@@ -148,6 +165,7 @@ export function Tile({ piece: p, turns }: { piece: Piece; turns: number }) {
         <svg ref={tile} className="tile" viewBox={tileView(p)} aria-hidden="true">
           <use href={'#glass' + p.id} />
           <Sweep piece={p} key={turns} />
+          {guided && <path className="guide-line" d={p.d} fill="none" strokeLinejoin="round" />}
         </svg>
       </span>
     </span>

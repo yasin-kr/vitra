@@ -3,6 +3,7 @@ import type { GameController } from '../game/useGame'
 import { Icon } from './Icon'
 export function Header({ ui, cancel }: { ui: GameController; cancel: () => void }) {
   const playing = ui.screen.page === 'game'
+  const masterpiece = playing && ui.game.n === 20
   const home = ui.screen.page === 'home'
   const destinations = {
     home: 'Ana sayfa',
@@ -110,14 +111,36 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           <Icon name="spin" />
           Her dokunuş camı çeyrek tur döndürür.
         </p>
-        <p>
-          <Icon name="hint" />
-          İpucu, camın yerini ve kaç kez döndürmen gerektiğini gösterir.
-        </p>
-        <p>
-          <Icon name="undo" />
-          Son hamleni geri alabilirsin. Süre sınırı yok.
-        </p>
+
+        {masterpiece ? (
+          <>
+            <p>
+              <Icon name="sun" />
+              İlk camı hafızandan yerleştir. Her doğru cam, yanındaki yuvaların metal sınırlarını
+              açar.
+            </p>
+            <p>
+              <Icon name="recall" />
+              Hatırla ile ağacı 2 saniye görebilirsin. Toplam 3 ücretsiz hakkın var.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              <Icon name="hint" />
+              İpucu, seçili camı ve yuvasını cam yerine oturana kadar aydınlatır.
+            </p>
+            <p>
+              <Icon name="sun" />
+              Her vitrayda 3 ipucun var. Koleksiyonu bitirince tüm normal vitraylarda
+              kullanabileceğin 2 ek ipucu kazanırsın.
+            </p>
+            <p>
+              <Icon name="undo" />
+              Son hamleni geri alabilirsin. Süre sınırı yok.
+            </p>
+          </>
+        )}
         <button
           className="sound-check"
           id="sound-test"
@@ -136,7 +159,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
         <button className="gold" id="continue" onClick={() => dialog.current?.close()}>
           {playing ? 'Oyuna dön' : 'Kapat'}
         </button>
-        {playing && (
+        {playing && (!ui.blocked || ui.won) && (
           <button
             className="secondary"
             id="again"
