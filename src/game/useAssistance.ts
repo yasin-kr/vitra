@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type Dispatch } from 'react'
+import { useTextureSize } from './artwork'
 import { createCredits } from '../domain/credits'
 import { isWon, levelFor, type GameState } from '../domain'
 import type { GlassAudio } from '../audio/GlassAudio'
@@ -18,6 +19,8 @@ export function useAssistance(
 ) {
   const { id, slug } = levelFor(game.n)
   const masterpiece = game.n === 20
+  const size = useTextureSize(playing ? slug : undefined)
+  const waiting = stage === 'loading' && (!size || size === 'missing')
   const kind = masterpiece ? 'recall' : 'hint'
   // A future app can inject its verified rewarded-video provider here.
   const [credits] = useState(() => createCredits())
@@ -32,32 +35,66 @@ export function useAssistance(
   useEffect(() => {
     if (!playing || stage === 'play') return
     if (stage === 'loading') {
-      // Do not consume any of the five seconds while the full texture is downloading.
+      // Both the atlas and the entrance must be visible before counting the five seconds.
+      if (waiting) return
       let cancelled = false
       let frame = 0
-      const image = new Image()
-      image.src = import.meta.env.BASE_URL + 'assets/' + slug + '.webp'
-      const show = () => {
-        if (!cancelled)
-          frame = requestAnimationFrame(() => {
-            frame = requestAnimationFrame(() => dispatch({ type: 'stage', stage: 'preview' }))
-          })
-      }
-      void image.decode().then(show, show)
+      const animations =
+        document.querySelector('#board[data-flight] #medallion')?.getAnimations?.() ?? []
+      void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+        if (cancelled) return
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => dispatch({ type: 'stage', stage: 'preview' }))
+        })
+      })
       return () => {
         cancelled = true
         cancelAnimationFrame(frame)
       }
     }
-    const timer = window.setTimeout(() => {
+    // A player changing volume or switching apps should not lose a timed recall.
+    let left: number = duration[stage]
+    let started = 0
+    let timer: number | undefined
+    const advance = () => {
+      timer = undefined
       const scatter = stage === 'preview' && !matchMedia('(prefers-reduced-motion: reduce)').matches
       if (scatter) sound.play('turn', 0)
       dispatch({ type: 'stage', stage: scatter ? 'scatter' : 'play' })
-    }, duration[stage])
-    return () => window.clearTimeout(timer)
-  }, [stage, playing, slug, dispatch, sound])
+    }
+    const scatterAnimations =
+      stage === 'scatter'
+        ? (document.querySelector('.scattering')?.getAnimations?.({ subtree: true }) ?? [])
+        : []
+    const sync = () => {
+      if (document.hidden || document.querySelector('dialog[open]')) {
+        for (const animation of scatterAnimations) animation.pause()
+        if (timer === undefined) return
+        window.clearTimeout(timer)
+        left = Math.max(0, left - (performance.now() - started))
+        timer = undefined
+      } else if (timer === undefined) {
+        for (const animation of scatterAnimations) {
+          if (animation.playState === 'paused') animation.play()
+        }
+        started = performance.now()
+        timer = window.setTimeout(advance, left)
+      }
+    }
+    const observer = new MutationObserver(sync)
+    document
+      .querySelectorAll('dialog')
+      .forEach((node) => observer.observe(node, { attributeFilter: ['open'] }))
+    document.addEventListener('visibilitychange', sync)
+    sync()
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      window.clearTimeout(timer)
+    }
+  }, [stage, playing, waiting, dispatch, sound])
 
-  const blocked = !playing || isWon(game) || stage !== 'play' || watching
+  const blocked = !playing || isWon(game) || stage !== 'play' || watching || size === 'missing'
   function hint() {
     if (blocked || game.guided !== undefined || game.selected === null || !credits.spend(id, kind))
       return

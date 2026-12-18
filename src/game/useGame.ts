@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState, useReducer, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useState, useReducer, useCallback } from 'react'
+import { useEnvironment } from './environment'
+import { useNextArtwork, useRoomPreview } from './artwork'
+import { beginTransition, settleTransition } from './transitions'
+import { pulse, readMix, storeMix, type MixControls } from '../audio/preferences'
 import { GlassAudio } from '../audio/GlassAudio'
 import {
   allArtworks,
@@ -154,33 +158,45 @@ export function useGame() {
   })
   const [audioOn, setSound] = useState(saved.audioOn)
   const [sound] = useState(() => new GlassAudio())
-  // Keep the special room cue out of the initial audio downloads.
-  const chime = useRef<HTMLAudioElement | null>(null)
-  useEffect(() => {
-    const stop = () => chime.current?.pause()
-    if (!audioOn || screen.page !== 'room') stop()
-    const hide = () => {
-      if (document.hidden) stop()
-    }
-    document.addEventListener('visibilitychange', hide)
-    return () => document.removeEventListener('visibilitychange', hide)
-  }, [screen.page, audioOn])
-  useEffect(() => () => chime.current?.pause(), [])
-  function replayLight() {
-    if (!audioOn || document.hidden) return
-    const audio = (chime.current ??= new Audio(import.meta.env.BASE_URL + 'assets/uyanis.mp3'))
-    audio.currentTime = 0
-    void audio.play().catch(() => {})
-  }
   const { game, history, stage, notice, last } = s
+  const environment = useEnvironment()
+  const [mix, adjustMix] = useState(readMix)
+  const { time } = environment
+  const progress = playing ? game.placed.length / game.n : 0
+  const masterpiece = playing && game.n === 20
+  const page = screen.page
+  function setMix(change: Partial<MixControls>) {
+    adjustMix((old) => ({ ...old, ...change }))
+  }
+  useLayoutEffect(() => settleTransition(), [screen])
   useEffect(() => {
     if (playing) saveGame(game, audioOn)
     else saveSound(audioOn)
   }, [game, audioOn, playing])
   useEffect(() => {
-    sound.setEnabled(audioOn)
-  }, [audioOn, sound])
-  useEffect(() => () => sound.dispose(), [sound])
+    sound.setEnabled(audioOn, playing && mix.effects > 0)
+  }, [audioOn, playing, mix.effects, sound])
+  useEffect(() => storeMix(mix), [mix])
+  useEffect(() => {
+    sound.setMix(
+      { page, time, progress, masterpiece, music: mix.music / 100, ambience: mix.ambience / 100 },
+      mix.effects / 100,
+    )
+  }, [sound, page, time, progress, masterpiece, mix])
+  useEffect(() => {
+    const activate = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest('#sound'))) sound.unlock()
+    }
+    const gestures = ['pointerdown', 'pointerup', 'keydown', 'click']
+    for (const name of gestures) window.addEventListener(name, activate, true)
+    return () => {
+      for (const name of gestures) window.removeEventListener(name, activate, true)
+      sound.dispose()
+    }
+  }, [sound])
+  function replayLight() {
+    sound.reveal()
+  }
   useEffect(() => {
     if (!notice) return
     const id = window.setTimeout(() => dispatch({ type: 'clear' }), 2400)
@@ -206,6 +222,13 @@ export function useGame() {
       sound.setEnabled(true)
       setSound(true)
     }
+    if (mix.effects === 0) {
+      setMix({ effects: 75 })
+      sound.setMix(
+        { page, time, progress, masterpiece, music: mix.music / 100, ambience: mix.ambience / 100 },
+        0.75,
+      )
+    }
     sound.testSound()
   }
   const level = levelFor(game.n)
@@ -224,6 +247,13 @@ export function useGame() {
   const unlocked = works.every((w) => w.completed)
   const assistance = useAssistance(game, stage, playing, unlocked, sound, dispatch)
   const bonus = work(secret)
+  useNextArtwork(
+    playing && game.n !== 3 && game.n !== 20 && progress >= 0.75
+      ? (works.find((w) => w.art.id !== level.id && !w.completed)?.art.slug ??
+          (!bonus.completed ? bonus.art.slug : undefined))
+      : undefined,
+  )
+  useRoomPreview(playing && game.n !== 3 && isWon(game))
   const available = unlocked ? [...works, bonus] : works
   const finished = available.filter((item) => item.completed)
   const resumed =
@@ -240,6 +270,7 @@ export function useGame() {
         isWon(s.game) &&
         s.game.n !== 3 &&
         !album.get(current.id)!.completed
+      beginTransition(screen, target, current.slug)
       setRoomArrival(arriving ? current.slug : undefined)
       if (playing) {
         const leaving =
@@ -257,7 +288,7 @@ export function useGame() {
       setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, playing, unlocked, audioOn],
+    [s, album, playing, unlocked, audioOn, screen],
   )
   useEffect(() => {
     const back = () => navigate(readScreen())
@@ -304,12 +335,18 @@ export function useGame() {
 
   function turn(id: number) {
     sound.unlock()
+    pulse(mix.haptics, 6)
     sound.play('turn', id)
     dispatch({ type: 'turn', id })
   }
   function seat(id: number) {
     sound.play('place', id)
-    if (game.placed.length + 1 === game.n) sound.play('finish', id)
+    const final = game.placed.length + 1 === game.n
+    pulse(mix.haptics, final ? [15, 55, 24] : 13)
+    if (final) {
+      sound.play('finish', id)
+      sound.finish(allArtworks.findIndex((item) => item.id === level.id))
+    }
     dispatch({ type: 'seat', id })
   }
   function missed(id: number, target: number | null) {
@@ -348,6 +385,9 @@ export function useGame() {
     goGallery: () => visit({ page: 'gallery' }),
     viewArtwork,
     openArtwork,
+    environment,
+    mix,
+    setMix,
     supportsMediaMode: sound.supportsMediaMode,
     testSound,
     toggleSound,
