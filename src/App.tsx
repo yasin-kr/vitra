@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Gallery } from './components/Gallery'
 import { useGame } from './game/useGame'
 import { useMovement } from './game/useMovement'
 import { Header } from './components/Header'
@@ -13,18 +14,15 @@ export function App() {
   const { n, placed } = ui.game
   const { busy } = motion
   const { undo, hint, won, level } = ui
-  const koi = n === 12
-  const destination = koi ? 'Kelebek Bahçesi' : 'Ay Işığında Koi'
-  const switchArtwork = () => {
-    motion.cancel()
-    ui.switchArtwork()
-  }
+  const { atHome, goHome } = ui
+  const { cancel } = motion
   useEffect(() => {
-    document.title = 'VİTRA · ' + level.title
-  }, [level.title])
+    document.title = 'VİTRA · ' + (atHome ? 'Işığın İzinde' : level.title)
+    return cancel
+  }, [level.title, atHome, cancel])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (busy || won || e.altKey || document.querySelector('dialog[open]')) return
+      if (atHome || busy || won || e.altKey || document.querySelector('dialog[open]')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         undo()
@@ -32,40 +30,29 @@ export function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [busy, won, undo, hint])
+  }, [atHome, busy, won, undo, hint])
+  if (atHome)
+    return (
+      <>
+        <Atmosphere />
+        <div id="album">
+          <Header key="home" ui={ui} cancel={cancel} />
+          <Gallery ui={ui} />
+        </div>
+      </>
+    )
   return (
     <>
       <Atmosphere />
       <Definitions key={level.id} mode={n} />
       <div id="app" className={won ? 'won' : ''}>
         <Header ui={ui} cancel={motion.cancel} />
-        <main key={level.id} className={koi ? 'koi' : undefined}>
+        <main key={level.id} className={level.slug}>
           <Board game={ui} motion={motion} />
           <div className="controls">
-            <h1>
-              {level.title}
-              <button
-                id="artwork"
-                className="change-art"
-                aria-label={destination + ' vitrayına geç'}
-                title={destination + (koi ? '' : ' · 12 parça')}
-                disabled={busy}
-                onClick={switchArtwork}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="m9 5 7 7-7 7"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-            </h1>
+            <h1>{level.title}</h1>
             <div
-              className="progress"
+              className={n >= 14 ? 'progress long' : 'progress'}
               role="img"
               aria-label={n + ' camdan ' + placed.length + ' tanesi yerleşti'}
             >
@@ -82,19 +69,25 @@ export function App() {
               {won ? (
                 <div id="end" role="status">
                   <h2>
-                    {koi
-                      ? 'Ay ışığı suya düştü'
-                      : n === 3
-                        ? 'İlk eserin hazır'
-                        : 'Dokuz cam da yerinde'}
+                    {
+                      {
+                        3: 'İlk üç cam yerinde',
+                        9: 'Dokuz cam da yerinde',
+                        10: 'Kanatlara ışık doldu',
+                        12: 'Ay ışığı suya düştü',
+                        14: 'Ormanda gün batıyor',
+                        16: 'Kuzey ışıkları parlıyor',
+                        18: 'Tüyler ışıldıyor',
+                      }[n]
+                    }
                   </h2>
-                  <p>Işığı gezdirmek için {koi ? 'suya' : 'kelebeğe'} dokun.</p>
+                  <p>Işığı gezdirmek için vitraya dokun.</p>
                   <button
                     id="bigger"
                     className="gold"
-                    onClick={n === 3 ? () => ui.restart(9) : switchArtwork}
+                    onClick={n === 3 ? () => ui.restart(9) : goHome}
                   >
-                    {n === 3 ? '9 parçayla oyna' : destination}
+                    {n === 3 ? '9 parçayla oyna' : 'Koleksiyona dön'}
                   </button>
                   <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
                     Tekrar oyna
