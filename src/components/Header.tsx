@@ -5,6 +5,28 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <header>
+      {!ui.atHome && (
+        <button
+          id="artwork"
+          className="back-gallery"
+          aria-label="Koleksiyona dön"
+          onClick={() => {
+            cancel()
+            ui.goHome()
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            stroke="currentColor"
+            fill="none"
+            strokeWidth="1.5"
+          >
+            <path d="m14 5-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>Koleksiyon</span>
+        </button>
+      )}
       <button
         id="guide"
         className="round"
@@ -86,19 +108,21 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           </small>
         )}
         <button className="gold" id="continue" onClick={() => dialog.current?.close()}>
-          Oyuna dön
+          {ui.atHome ? 'Koleksiyona dön' : 'Oyuna dön'}
         </button>
-        <button
-          className="secondary"
-          id="again"
-          onClick={() => {
-            dialog.current?.close()
-            ui.restart(ui.game.n === 12 ? 12 : 3)
-          }}
-        >
-          {ui.game.n === 9 ? '3 parçalık öğreticiye dön' : 'Bu turu baştan oyna'}
-        </button>
-        <small>VİTRA · {__VERSION__}</small>
+        {!ui.atHome && (
+          <button
+            className="secondary"
+            id="again"
+            onClick={() => {
+              dialog.current?.close()
+              ui.restart(ui.game.n)
+            }}
+          >
+            Bu turu baştan oyna
+          </button>
+        )}
+        <small className="version">VİTRA · {__VERSION__}</small>
       </dialog>
     </header>
   )

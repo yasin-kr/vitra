@@ -62,6 +62,7 @@ export function Board({ game: ui, motion: m }: { game: GameController; motion: M
             className="socket"
             onClick={() => socket(p.id)}
             style={{
+              zIndex: s.selected === p.id ? 1 : undefined,
               left: percent(c.x - level.viewBox[0]),
               top: percent(c.y - level.viewBox[1]),
               width: percent(p.box[2]),

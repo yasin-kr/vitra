@@ -41,17 +41,25 @@ function GlassCut({ piece: p }: { piece: Piece }) {
   )
 }
 
-export const Definitions = memo(function Definitions({ mode }: { mode: Mode }) {
-  const { pieces } = levelFor(mode)
+export const Definitions = memo(function Definitions({
+  mode,
+  preview = false,
+}: {
+  mode: Mode
+  preview?: boolean
+}) {
+  const { pieces, slug, viewBox } = levelFor(mode)
   const koi = mode === 12
+  const butterfly = mode === 3 || mode === 9
+  const filename = slug + (preview ? '-small.webp' : butterfly || koi ? '.png' : '.webp')
   return (
     <svg className="defs" aria-hidden="true">
       <defs>
         <image
           id="atlas"
-          width={koi ? 1254 : 941}
-          height={koi ? 1254 : 1672}
-          href={import.meta.env.BASE_URL + (koi ? 'assets/koi.png' : 'assets/kelebek.png')}
+          width={butterfly ? 941 : viewBox[2]}
+          height={butterfly ? 1672 : viewBox[3]}
+          href={import.meta.env.BASE_URL + 'assets/' + filename}
         />
         <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
           <stop stopColor="#fff2bd" />
@@ -80,7 +88,9 @@ export const Definitions = memo(function Definitions({ mode }: { mode: Mode }) {
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <clipPath id="boardEdge">
-          {koi ? (
+          {!butterfly && !koi ? (
+            <circle cx="499" cy="496" r="496" />
+          ) : koi ? (
             <path d="M615 12 L627 0 L637 12 A610 612 0 0 1 1229 607 L1249 619 L1229 631 A610 612 0 0 1 637 1234 L627 1246 L617 1234 A610 612 0 0 1 10 631 L0 619 L10 608 A610 612 0 0 1 615 12Z" />
           ) : (
             <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
