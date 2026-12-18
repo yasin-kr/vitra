@@ -30,6 +30,14 @@ Her normal vitrayda 3 ücretsiz ipucu bulunur. Kelebek Bahçesi eğitimi ile tam
 
 İlerleme, haklar ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. Önceki sürümlerin kayıtları ve tamamlanma rozetleri korunur.
 
+## Atmosfer ve ayarlar · 0.8.0
+
+Sağ üstteki düğmeden ses, titreşim, efektler ve çevrimdışı indirme açılır. Müzik ilk dokunuşla başlar. Sabah 06.00, gündüz 10.00, akşam 17.00 ve gece 21.00 itibarıyla cihazın yerel saatine göre müzik ve ışık değişir. Piyano, yaylılar, arp, kristal ve ortam canlı olarak Web Audio ile üretilir. Cam temaslarında dokuz gerçek WAV kaydı kullanılır. Müzik, ortam ve camların seviyeleri ayrı saklanır. Titreşim yalnızca desteklenen cihazlarda görünür.
+
+İlerlemeyle yeni müzik katmanları eklenir. Bir vitray tamamlandığında o eserin notası çalınır. Altı pencere açıldığında Işık Odası aynı notaları Uyanış melodisinde birleştirir. Son camdan sonraki ışık gösterisi dokunmayla veya Geç düğmesiyle atlanabilir. Hareket azaltma tercihi desteklenir.
+
+Efekt kalitesi otomatik modda cihaz kapasitesine ve kare hızına göre düşebilir. Düşük, orta ve yüksek seçenekleri sabitlenebilir. **Çevrimdışı oyun** bölümünde İndir ile ilk koleksiyonu cihazda sakla. Kaldır düğmesi ilerlemeyi silmez. Tarayıcı, alan gerektiğinde çevrimdışı dosyaları temizleyebilir. Hizmet çalışanı üretim derlemesinde HTTPS veya localhost üzerinde çalışır. Çevrimdışı testi için `npm run build` ve ardından `npm run preview` kullan.
+
 ## Geliştirme
 
 Node.js 22.12 veya daha yeni bir sürüm ve npm kullanılır. İlk kurulumda aşağıdaki komutları proje dizininde çalıştır.
@@ -59,7 +67,11 @@ npm run dev
 | src/game/screens.ts | Ana sayfa, koleksiyon, oyun, galeri ve büyütülmüş eser bağlantıları |
 | src/game/useGame.ts | Tur, geri alma, geri bildirim ve ses olayları |
 | src/components | Vitray, camlar, tepsi, yardım ve arka plan |
-| src/audio | Gerçek cam kayıtları, ses önbelleği ve oynatma |
+| src/audio | Cam kayıtları, canlı müzik, saat ve ortam düzenlemeleri, ses tercihleri |
+| src/game/artwork.ts ve environment.ts | Görsel boyutu, ön yükleme, bellek, günün saati ve otomatik kalite |
+| src/game/transitions.ts ve src/components/Finale.tsx | Ekranlar arası geçiş ve son camın ışık gösterisi |
+| src/components/Settings.tsx | Ses, titreşim, efekt kalitesi, paket yönetimi |
+| src/game/offline.ts, sw.js, vite.config.ts | İsteğe bağlı sürümlü paket, bütünlük denetimi, güncelleme ve kaldırma |
 | src/styles | Görünüm, hareketler ve azaltılmış hareket tercihi |
 | tests ve e2e | Oyun mantığı ve tarayıcı etkileşimleri |
 
@@ -85,7 +97,7 @@ GitHub Pages için hedef depo `yasin-kr/vitra`. Deponun Pages ayarlarında yayı
 
 ## Varlıklar
 
-Kelebek görseli VİTRA konsept çalışmasından gelir. Diğer beş görsel bu oyun için üretildi. Ana ekranda WebP önizlemeleri kullanılır. Yalnızca açılan vitrayın büyük görseli yüklenir. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
+Kelebek görseli VİTRA konsept çalışmasından gelir. Diğer beş ana vitray ve gizli Hayat Ağacı bu oyun için üretildi. Kartlar 320 piksel, ana önizlemeler 540 piksel genişliğindedir. Tam boy WebP dokular seçildiğinde yüklenir. Ağ uygunsa son çeyrekte sıradaki olası eser hazırlanır. PNG, TTF ve eski Uyanış MP3 kaynakları depoda saklanır, üretim çıktısına konmaz. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
 
 ### Ses kayıtları
 
