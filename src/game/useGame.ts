@@ -3,6 +3,9 @@ import { GlassAudio } from '../audio/GlassAudio'
 import {
   collection,
   hasCompleted,
+  hasProgress,
+  recentArtworkIds,
+  saveSound,
   levelFor,
   isWon,
   loadGame,
@@ -17,6 +20,7 @@ import {
   type GameState,
 } from '../domain'
 import { instructions } from './messages'
+import { readScreen, writeScreen, returnThroughHistory, type Screen } from './screens'
 
 type Session = {
   game: GameState
@@ -74,11 +78,6 @@ function update(s: Session, a: Action): Session {
       return init(makeGame(a.mode), s.completed)
   }
 }
-function route() {
-  const slug = new URLSearchParams(window.location.search).get('eser')
-  return collection.find((art) => art.slug === slug)
-}
-
 function readAlbum() {
   return new Map(
     collection.map(({ id, mode }) => {
@@ -98,9 +97,11 @@ function playable(session: Session) {
 export function useGame() {
   const [saved] = useState(() => loadGame())
   const [album, setAlbum] = useState(readAlbum)
-  const [atHome, setAtHome] = useState(() => !route())
+  const [screen, setScreen] = useState(readScreen)
+  const [recent, setRecent] = useState(recentArtworkIds)
+  const playing = screen.page === 'game'
   const [s, dispatch] = useReducer(update, null, () => {
-    const requested = route()
+    const requested = screen.page === 'game' ? screen.art : undefined
     const previous = album.get((requested ?? levelFor(saved.state.n)).id)!
     return requested ? playable(previous) : previous
   })
@@ -108,8 +109,9 @@ export function useGame() {
   const [sound] = useState(() => new GlassAudio())
   const { game, history, lit, notice, last } = s
   useEffect(() => {
-    saveGame(game, audioOn)
-  }, [game, audioOn])
+    if (playing) saveGame(game, audioOn)
+    else saveSound(audioOn)
+  }, [game, audioOn, playing])
   useEffect(() => {
     sound.setEnabled(audioOn)
   }, [audioOn, sound])
@@ -148,54 +150,63 @@ export function useGame() {
     sound.testSound()
   }
   const navigate = useCallback(
-    (art?: LevelSpec) => {
+    (target: Screen) => {
       const current = levelFor(s.game.n)
-      if (!atHome) {
+      if (playing) {
         setAlbum((old) =>
           new Map(old).set(current.id, { ...s, notice: '', last: null, lit: false }),
         )
+        if (hasProgress(s.game))
+          setRecent((ids) => [current.id, ...ids.filter((id) => id !== current.id)])
       }
-      if (art && (atHome || current.id !== art.id)) {
-        dispatch({ type: 'resume', session: playable(album.get(art.id)!) })
+      if (target.page === 'game' && (!playing || current.id !== target.art.id)) {
+        dispatch({ type: 'resume', session: playable(album.get(target.art.id)!) })
       }
-      setAtHome(!art)
+      setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, atHome],
+    [s, album, playing],
   )
   useEffect(() => {
-    const back = () => navigate(route())
+    const back = () => navigate(readScreen())
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [navigate])
+  function visit(target: Screen, replace = false) {
+    writeScreen(target, screen, replace)
+    navigate(target)
+  }
   function openArtwork(art: LevelSpec) {
-    try {
-      const url = new URL(window.location.href)
-      url.searchParams.set('eser', art.slug)
-      window.history.pushState({ fromCollection: true }, '', url)
-    } catch {
-      /* Embedded browsers may block history updates. */
-    }
-    navigate(art)
+    const source =
+      screen.page === 'home' ? 'home' : screen.page === 'collection' ? 'collection' : 'gallery'
+    visit({ page: 'game', art, source })
   }
-  function goHome() {
-    try {
-      if (
-        window === window.top &&
-        window.history.state?.fromCollection &&
-        window.history.length > 1
-      ) {
-        window.history.back()
-        return
-      }
-      const url = new URL(window.location.href)
-      url.searchParams.delete('eser')
-      window.history.replaceState(null, '', url)
-    } catch {
-      /* The in-memory collection also works without a URL change. */
-    }
-    navigate()
+  const parent: 'home' | 'gallery' | 'collection' =
+    screen.page === 'game'
+      ? screen.source
+      : screen.page === 'viewer' && album.get(screen.art.id)?.completed
+        ? 'gallery'
+        : 'home'
+  function goBack() {
+    if (!returnThroughHistory(parent)) visit({ page: parent }, true)
   }
+
+  const works = collection.map((art) => {
+    const { game, completed } = album.get(art.id)!
+    return {
+      art,
+      game,
+      completed,
+      started: hasProgress(game),
+      training: game.n === 3,
+      solved: isWon(game),
+    }
+  })
+  const finished = works.filter((item) => item.completed)
+  const resumed =
+    recent.map((id) => works.find((w) => w.art.id === id && w.started)).find(Boolean) ??
+    works.find((w) => w.started)
+  const featured = resumed ?? works.find((item) => !item.completed)
   function turn(id: number) {
     sound.unlock()
     sound.play('turn', id)
@@ -225,9 +236,16 @@ export function useGame() {
     history,
     notice: notice || instructions(game, lit),
     level: levelFor(game.n),
-    album,
-    atHome,
-    goHome,
+    screen,
+    parent,
+    goBack,
+    works,
+    finished,
+    featured,
+    goHome: () => visit({ page: 'home' }),
+    goCollection: () => visit({ page: 'collection' }),
+    goGallery: () => visit({ page: 'gallery' }),
+    viewArtwork: (art: LevelSpec) => visit({ page: 'viewer', art }, screen.page === 'viewer'),
     openArtwork,
     supportsMediaMode: sound.supportsMediaMode,
     testSound,
