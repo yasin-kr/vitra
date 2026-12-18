@@ -1,0 +1,494 @@
+#week-view {
+  --week-gap: clamp(8px, 1.8dvh, 26px);
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--week-gap);
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+  padding-block: var(--week-gap) 8px;
+  color: #fff1d9;
+}
+.week-head,
+.week-panel {
+  display: grid;
+  justify-items: center;
+  width: min(93%, 470px);
+  gap: var(--week-gap);
+}
+.week-head {
+  gap: 8px;
+}
+.week-head h1 {
+  order: 0;
+  font: 400 clamp(26px, min(8.7vw, 4.7dvh), 48px)/1.12 var(--serif);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.week-date,
+.week-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  color: var(--gold);
+}
+.week-date {
+  font-size: clamp(11px, 3.1vw, 14px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.week-date .icon {
+  height: 13px;
+  width: 13px;
+}
+.week-count {
+  width: 94%;
+  font-size: clamp(15px, 2dvh, 19px);
+  letter-spacing: 0.035em;
+}
+.week-count::before,
+.week-count::after {
+  content: '';
+  height: 1px;
+  max-width: 100px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #dfab60b9);
+}
+.week-count::after {
+  transform: scaleX(-1);
+}
+#week-clock {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  min-height: 0;
+  height: 100%;
+  max-height: min(96vw, 680px);
+  opacity: 1;
+  touch-action: manipulation;
+  color: #c2ced9;
+}
+#week-clock::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  background: #04101e;
+  box-shadow:
+    0 8px 25px #010810af,
+    0 0 65px #6adff831,
+    0 0 8px #fde0a054;
+  border-radius: 50%;
+  z-index: -1;
+}
+#week-clock > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.week-petal text {
+  font: 400 78px var(--serif);
+}
+.week-petal[data-open='true'] {
+  cursor: pointer;
+}
+.week-petal[data-open='true'] text {
+  font-size: 84px;
+}
+.week-petal[data-active='true'] text {
+  text-shadow: 0 0 16px #fcb24d99;
+}
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: 100%;
+  gap: min(1vw, 6px);
+}
+.week-days button {
+  padding: 8px 0;
+  gap: 2px;
+  border-radius: 24px 24px 10px 10px;
+  background: linear-gradient(170deg, #19536a75, #071c37bb);
+  border: 1px solid #72a3a98a;
+  font-size: clamp(12px, 3.25vw, 15px);
+  color: #c6f9f8;
+}
+.week-days button:disabled {
+  background: #162c4640;
+  border-color: #7498b339;
+  opacity: 1;
+  color: #96a9bd;
+}
+.week-days button[data-complete='true'] {
+  color: #87e0c7;
+  background: linear-gradient(160deg, #05605177, #011826);
+  border-color: #80d8c57a;
+}
+.week-days button[data-active='true'] {
+  color: #fff2cd;
+  background: linear-gradient(170deg, #8e623eaa, #432a3a);
+  border-color: #f5ce7e;
+  box-shadow:
+    0 0 16px #fab55532,
+    inset 0 0 12px #ffc9672f;
+}
+.week-days time {
+  font: 400 clamp(23px, 3.25dvh, 32px)/1.08 var(--serif);
+}
+.week-days .icon,
+.week-days small {
+  height: 15px;
+  line-height: 15px;
+  font-size: 12px;
+}
+.week-days .icon {
+  width: 15px;
+  stroke-width: 1.9;
+}
+.week-days [data-complete='true'] .icon {
+  stroke-width: 2.8;
+}
+.week-actions,
+#week-view .secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.week-actions {
+  min-height: clamp(46px, 6dvh, 55px);
+}
+.week-actions .gold {
+  min-width: 110px;
+  gap: 10px;
+}
+.week-actions .secondary {
+  padding-inline: 9px;
+}
+#week-view .gold {
+  margin: 0;
+  min-height: clamp(46px, 6dvh, 55px);
+  color: #212439;
+  background: linear-gradient(115deg, #daaa65, #ffe9b8 46%, #dfa864);
+  box-shadow:
+    0 6px 28px #0004,
+    inset 0 1px 0 #fff1d3;
+}
+#week-play {
+  width: min(100%, 330px);
+}
+#week-view .secondary .icon {
+  width: 20px;
+  height: 20px;
+}
+#week-archive,
+#week-studio {
+  margin-top: calc(var(--week-gap) * -0.5);
+}
+.week-panel p {
+  margin: 0;
+  max-width: 256px;
+  font-size: 16px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+#week-viewer {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+  color: var(--gold);
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 41%, #194351, #040e1b 73%);
+}
+#week-viewer[open] {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: min(5dvh, 32px);
+}
+#week-close {
+  z-index: 1;
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+}
+.week-print {
+  touch-action: none;
+  position: relative;
+  width: min(94vw, 74dvh, 1070px);
+  border-radius: 50%;
+  overflow: hidden;
+  aspect-ratio: 1;
+  box-shadow:
+    0 0 0 2px #fadc9d,
+    0 0 0 6px #271e1d,
+    0 0 0 7px #ce9964,
+    0 0 66px #fcc76838;
+}
+.week-print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.week-print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--x, 37%) var(--y, 25%), #fff7cf83, transparent 31%);
+  mix-blend-mode: screen;
+}
+#week-viewer h2 {
+  margin: 0 auto 5px;
+  font: 400 clamp(25px, 4.6dvh, 44px)/1.1 var(--serif);
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+  max-width: 94vw;
+}
+#week-viewer small {
+  letter-spacing: 0.12em;
+}
+#week-view[data-celebrating='true'] #week-clock {
+  animation: week-rise 4.8s ease both;
+}
+.week-glint {
+  position: absolute;
+  pointer-events: none;
+  inset: 5.5%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.week-glint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 22%,
+    #fff1ab55 48%,
+    #fff7da99 50%,
+    transparent 77%
+  );
+  animation: week-glimmer 1.65s 2.66s ease-in-out both;
+}
+#week-view[data-celebrating='true'] .week-image {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: week-light 0.82s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.week-unified {
+  animation: week-unify 0.7s 2.5s both;
+}
+#week-view[data-celebrating='true'] #week-title {
+  animation: week-unify 0.85s 3s both;
+}
+#week-title[data-long='true'] {
+  font-size: clamp(18px, min(5.8vw, 4dvh), 34px);
+}
+:root[data-quality='low'] #week-view[data-celebrating='true'] #week-clock {
+  animation: none;
+}
+@keyframes week-rise {
+  0% {
+    transform: scale(0.89);
+  }
+  65% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes week-light {
+  from {
+    opacity: 0;
+    transform: scale(0.85) rotate(-5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes week-glimmer {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes week-unify {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .week-petal[data-open='true']:hover {
+    filter: brightness(1.26);
+  }
+  .week-days button:enabled:hover {
+    border-color: #ffe0a0;
+  }
+}
+@media (max-height: 680px) {
+  #week-view {
+    --week-gap: 7px;
+    padding-block: 4px;
+  }
+  .week-head {
+    gap: 3px;
+  }
+  .week-days button {
+    padding-block: 4px;
+    gap: 0;
+  }
+  #week-view .secondary,
+  #week-view .gold {
+    min-height: 40px;
+    padding-block: 6px;
+    font-size: 15px;
+  }
+  .week-actions {
+    min-height: 40px;
+  }
+}
+@media (min-width: 690px) and (min-aspect-ratio: 11/10),
+  (orientation: landscape) and (max-height: 520px) {
+  #week-view {
+    width: min(95%, 1280px);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    justify-content: center;
+    gap: min(4dvh, 40px) 3%;
+    padding: 0;
+  }
+  #week-clock {
+    grid-column: 1;
+    grid-row: 1/3;
+    width: min(100%, max(200px, 100dvh - 112px), 680px);
+    height: auto;
+    max-height: none;
+  }
+  .week-head,
+  .week-panel {
+    width: min(100%, 480px);
+  }
+  .week-head {
+    align-self: end;
+  }
+  .week-head h1 {
+    font-size: clamp(27px, min(4.5vw, 6dvh), 55px);
+  }
+  .week-panel {
+    align-self: start;
+    gap: min(3dvh, 32px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #week-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+    gap: 4px 2%;
+  }
+  .week-head h1 {
+    font-size: 22px;
+  }
+  .week-head,
+  .week-panel {
+    gap: 3px;
+  }
+  .week-count,
+  .week-date {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .week-days button {
+    padding-block: 2px;
+    font-size: 12px;
+  }
+  .week-days time {
+    font-size: 20px;
+  }
+  #week-view .secondary,
+  #week-view .gold {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 14px;
+  }
+  .week-actions {
+    min-height: 36px;
+  }
+  #week-play {
+    max-width: 250px;
+  }
+  .week-panel p {
+    max-width: 100%;
+    font-size: 14px;
+  }
+  #week-archive,
+  #week-studio {
+    margin-top: 0;
+  }
+  #week-viewer[open] {
+    gap: 8px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 16px 0 10px;
+  }
+  #week-viewer h2 {
+    font-size: 20px;
+  }
+  .week-print {
+    width: auto;
+    height: 100%;
+    max-height: 75dvh;
+    min-height: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  #week-title,
+  #week-title[data-long='true'] {
+    font-size: clamp(15px, 5.5dvh, 18px);
+    line-height: 1.04;
+  }
+  .week-date {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+}
+@media (max-width: 350px) {
+  .week-date {
+    gap: 6px;
+    letter-spacing: 0.08em;
+  }
+  #week-zoom {
+    min-width: 104px;
+    padding-inline: 13px;
+  }
+}
+@media (orientation: landscape) and (max-height: 319px) {
+  #week-view,
+  .week-head,
+  .week-panel {
+    row-gap: 0;
+  }
+  #week-title[data-long='true'] {
+    font-size: 15px;
+  }
+}

@@ -10,7 +10,16 @@ import {
 
 type RootMenu = 'home' | 'collections' | 'collection' | 'gallery'
 export type Menu = RootMenu | 'room'
+export type WeekRoute = {
+  page: 'weekly'
+  tab: 'current' | 'studio' | 'preview' | 'archive'
+  day?: number
+  week?: string
+  source?: 'home' | 'gallery'
+  album?: never
+}
 export type Screen =
+  | WeekRoute
   | { page: RootMenu; album?: Album }
   | { page: 'room'; source?: RootMenu; album?: Album }
   | { page: 'game'; art: LevelSpec; source: Menu }
@@ -38,6 +47,28 @@ export function readScreen(): Screen {
           : 'collection'
     return { page: 'game', art, source }
   }
+  const which = params.get('sayfa')
+  if (which === 'haftalik' || which === 'atolye' || which === 'haftalik-galeri') {
+    const tab =
+      which === 'atolye'
+        ? params.get('prova') === '1'
+          ? 'preview'
+          : 'studio'
+        : which === 'haftalik-galeri'
+          ? 'archive'
+          : 'current'
+    const day = params.get('gun')
+    const week = params.get('hafta')
+    return {
+      page: 'weekly',
+      tab,
+      source: window.history.state?.weekSource === 'gallery' ? 'gallery' : 'home',
+      ...(tab === 'archive' && week ? { week } : {}),
+      ...(day && /^[1-7]$/.test(day) && (tab === 'preview' || tab === 'current')
+        ? { day: Number(day) - 1 }
+        : {}),
+    }
+  }
   if (params.get('sayfa') === 'isik-odasi') {
     return {
       page: 'room',
@@ -60,7 +91,21 @@ export function writeScreen(screen: Screen, from: Screen, replace = false) {
   try {
     const url = new URL(window.location.href)
     const q = url.searchParams
-    for (const key of ['eser', 'sayfa', 'vitray', 'koleksiyon']) q.delete(key)
+    for (const key of ['eser', 'sayfa', 'vitray', 'koleksiyon', 'gun', 'prova', 'hafta'])
+      q.delete(key)
+    if (screen.page === 'weekly') {
+      q.set(
+        'sayfa',
+        screen.tab === 'current'
+          ? 'haftalik'
+          : screen.tab === 'archive'
+            ? 'haftalik-galeri'
+            : 'atolye',
+      )
+      if (screen.tab === 'preview') q.set('prova', '1')
+      if (screen.day !== undefined) q.set('gun', String(screen.day + 1))
+      if (screen.week) q.set('hafta', screen.week)
+    }
     if (screen.page === 'collection' || screen.page === 'collections')
       q.set('sayfa', 'koleksiyonlar')
     if (screen.page === 'room') q.set('sayfa', 'isik-odasi')
@@ -78,7 +123,18 @@ export function writeScreen(screen: Screen, from: Screen, replace = false) {
         (screen.page === 'room' && screen.source === window.history.state?.vitraFrom)
       window.history.replaceState(keepSource ? window.history.state : null, '', url)
     } else {
-      window.history.pushState({ vitraFrom: from.page }, '', url)
+      window.history.pushState(
+        screen.page === 'weekly'
+          ? {
+              vitraFrom: from.page,
+              weekSource: screen.source,
+              weekOverview:
+                from.page === 'weekly' && from.tab === screen.tab && from.day === undefined,
+            }
+          : { vitraFrom: from.page },
+        '',
+        url,
+      )
     }
   } catch {
     // Navigation still works in embedded browsers that block the History API.

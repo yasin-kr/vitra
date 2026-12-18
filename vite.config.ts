@@ -1,3 +1,4 @@
+import { weeklyEditions } from './weekly.config'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -21,7 +22,10 @@ function offlineCollection(): Plugin {
       const files = readdirSync(dir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join('/'))
-        .filter((path) => path !== 'sw.js' && !/\.(map|txt|md)$/i.test(path))
+        .filter(
+          (path) =>
+            !path.startsWith('weekly/') && path !== 'sw.js' && !/\.(map|txt|md)$/i.test(path),
+        )
         .sort()
         .map((path) => {
           const data = readFileSync(join(dir, path))
@@ -40,7 +44,7 @@ function offlineCollection(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), offlineCollection()],
+  plugins: [react(), weeklyEditions(), offlineCollection()],
   define: { __VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev') },
   base: './',
   build: {

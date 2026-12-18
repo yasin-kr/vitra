@@ -2,6 +2,10 @@
 
 [Ana sayfa](https://yasin-kr.github.io/vitra/) · [Koleksiyonlar](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar) · [Işık Odası](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi) · [Galerim](https://yasin-kr.github.io/vitra/?sayfa=galerim)
 
+**[Haftanın Vitrayı](https://yasin-kr.github.io/vitra/?sayfa=haftalik)** ile her gün bir bölüm açılır. Pazartesiden cumartesiye altı dış dilimi, pazar günü merkezi tamamla. Aynı haftada kaçırdığın günleri pazar bitmeden oynayabilirsin. Yedi bölümü bitirince eser Galerim’deki Haftalık Şaheserler’e eklenir. Bölümler Türkiye saatiyle 00.00’da açılır. Yeni günün kontrolü ve görselin ilk yüklenmesi için internet gerekir.
+
+**[Prova Atölyesi](https://yasin-kr.github.io/vitra/?sayfa=atolye)** yayın öncesinde yedi günü birden denemeyi sağlar. Prova ilerlemesi aynı tarayıcıda tutulur ve oyuncu kayıtlarından ayrıdır. Yayın için [haftalık yayın adımlarını](weekly/README.md) izle. Yalnızca onaylanan paketleri herkese açık depoya ekle.
+
 **Koleksiyonlar** ekranında kapak resmine dokunarak altı esere ulaşabilirsin. Üç koleksiyona istediğin sırada başlayabilirsin. Her birinin kendi Işık Odası ve gizli şaheseri var.
 
 [Okyanusun Kalbi](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar&koleksiyon=okyanusun-kalbi) · [Su altındaki Işık Odası](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi&koleksiyon=okyanusun-kalbi) · [Işığın İzinde](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar&koleksiyon=isigin-izinde)
@@ -97,6 +101,8 @@ npm run dev
 | src/game/transitions.ts ve src/components/Finale.tsx | Ekranlar arası geçiş ve son camın ışık gösterisi |
 | src/components/Settings.tsx | Ses, titreşim, efekt kalitesi, paket yönetimi |
 | src/game/offline.ts, sw.js, vite.config.ts | İsteğe bağlı sürümlü paket, bütünlük denetimi, güncelleme ve kaldırma |
+| src/weekly | Haftalık takvim, yedi bölüm, prova ve onay |
+| weekly.config.ts ve weekly/ | Onay kontrolleri, haftalık takvim ve WebP çıktısı |
 | src/styles | Görünüm, hareketler ve azaltılmış hareket tercihi |
 | tests ve e2e | Oyun mantığı ve tarayıcı etkileşimleri |
 

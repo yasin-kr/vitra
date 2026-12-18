@@ -19,6 +19,7 @@ function canAnimate() {
 // keep their final hit boxes even when a player acts during the first frame.
 function glass(page: Page, slug: string) {
   const selector = {
+    weekly: '#week-clock',
     home: '#home .glass-disk',
     collections: '#catalog',
     collection: '#open-' + slug + ' .glass-disk',
@@ -66,7 +67,9 @@ export function settleTransition(): void {
   pending = undefined
   if (!journey || !canAnimate()) return
   const { origin, to, slug, arrival } = journey
-  const root = document.querySelector('#app, #album, #lobby, #catalog, #light-room')
+  const root = document.querySelector(
+    to === 'weekly' ? '#weekly' : '#app, #album, #lobby, #catalog, #light-room',
+  )
   if (!root) return
 
   const target = visible(origin) ? glass(to, slug) : null

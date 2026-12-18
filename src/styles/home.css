@@ -36,6 +36,7 @@
 #home {
   display: grid;
   width: min(78vw, 132svh, 1360px);
+  min-height: min-content;
   grid-template-columns: 1.1fr 1fr;
   gap: 5%;
   justify-items: center;
@@ -142,9 +143,13 @@
   font-size: clamp(32px, min(4.7vw, 7.4svh), 79px);
   letter-spacing: -0.024em;
   line-height: 1.08;
+  text-wrap: balance;
   text-shadow:
     0 3px 7px #00151999,
     0 0 38px #ffeca725;
+}
+#current-work span {
+  font-size: 0.86em;
 }
 .home-detail {
   font-size: clamp(14px, min(1.46vw, 2.15svh), 21px);
@@ -161,14 +166,64 @@
   height: 6px;
 }
 #home #resume {
-  margin: clamp(22px, 4svh, 52px) auto clamp(30px, 5.4svh, 68px);
+  margin: clamp(20px, 3.2svh, 44px) auto clamp(22px, 3.8svh, 54px);
   width: min(86%, 344px);
   padding: 0.85em 0.6em;
   font-size: clamp(16px, min(1.5vw, 2.45svh), 22px);
   font-weight: 500;
 }
+#weekly-link,
 .home-nav {
   width: min(100%, 528px);
+}
+#weekly-link {
+  --rose: clamp(42px, 6.3svh, 68px);
+  grid-template-columns: var(--rose) 1fr calc(var(--rose) * 0.62);
+  gap: 4.5%;
+  padding: clamp(6px, 1svh, 12px) 5.5%;
+  margin-bottom: clamp(9px, 1.6svh, 21px);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  color: #ffe3a5;
+  text-align: left;
+  background:
+    radial-gradient(ellipse 31% 170% at 12% 48%, #279e908a, transparent) padding-box,
+    linear-gradient(112deg, #0c514f, #073638 62%, #0b4544) padding-box,
+    linear-gradient(115deg, #cd934d, #ffe5a3 17%, #945a2c 55%, #eac48a 88%, #a67f52) border-box;
+  box-shadow:
+    inset 0 1px 6px #bfffd61f,
+    0 4px 16px #0004;
+  transition:
+    transform 0.26s,
+    filter 0.26s;
+}
+#weekly-link::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #ffe3a533;
+  border-radius: 16px;
+  pointer-events: none;
+}
+#weekly-link svg {
+  width: 100%;
+}
+.weekly-rose {
+  filter: drop-shadow(0 2px 3px #00191d) drop-shadow(0 0 7px #87ffe577);
+}
+#weekly-link span {
+  justify-self: start;
+  font: 500 clamp(20px, 2.9svh, 31px)/1.1 var(--serif);
+  text-shadow: 0 2px 5px #001a1b;
+}
+#weekly-link small {
+  display: block;
+  color: #c4e7dd;
+  font: 400 clamp(13px, 1.75svh, 17px)/1.25 var(--sans);
+  letter-spacing: 0.025em;
+  margin-top: 0.13em;
+}
+.home-nav {
   display: grid;
   grid-template-columns: 1.13fr 1fr 1fr;
   gap: 2.6%;
@@ -202,6 +257,7 @@
   color: #bdd5d1;
 }
 @media (hover: hover) {
+  #weekly-link:hover,
   .home-nav button:hover {
     transform: translateY(-3px);
     filter: brightness(1.22);
@@ -210,6 +266,7 @@
     filter: brightness(1.07);
   }
 }
+#weekly-link:active,
 .home-nav button:active {
   transform: scale(0.98);
 }
@@ -355,19 +412,25 @@
   }
   #home {
     display: flex;
+    flex: 1 1 0px;
     width: 100%;
     padding: 2svh 0 0;
-    gap: clamp(15px, 2.5svh, 41px);
+    gap: 2svh;
     justify-content: center;
   }
+  /* Let the glass adapt to safe areas, wrapped titles and the progress row. */
   .pendant {
-    width: clamp(166px, min(76vw, 37svh), 560px);
+    flex: 1 1 0px;
+    width: auto;
+    min-height: 128px;
+    max-height: min(74vw, 34svh, 560px);
   }
   .chain {
     display: none;
   }
   .welcome {
-    width: min(92vw, 535px);
+    flex: none;
+    width: min(92vw, 528px);
   }
   .welcome:before {
     inset: -15% -30% -25%;
@@ -386,13 +449,18 @@
     font-size: clamp(10px, 1.4svh, 14px);
   }
   .welcome .filigree {
-    width: 14vw;
+    width: min(14vw, 90px);
   }
   #home #resume {
-    margin: clamp(17px, 3svh, 39px) auto clamp(23px, 4svh, 47px);
+    margin: clamp(15px, 2.5svh, 34px) auto clamp(18px, 2.9svh, 42px);
     width: min(81%, 318px);
     font-size: clamp(16px, 2.21svh, 21px);
     padding: 0.72em 0.4em;
+  }
+  #weekly-link {
+    --rose: clamp(40px, 6svh, 64px);
+    padding-block: clamp(5px, 0.85svh, 10px);
+    margin-bottom: clamp(7px, 1.15svh, 14px);
   }
   .home-nav {
     width: 100%;
@@ -416,29 +484,24 @@
   #lobby {
     padding-block: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-bottom));
   }
-  #home {
-    gap: 2.2svh;
-    padding-top: 1.8svh;
-  }
-  .pendant {
-    width: min(71vw, 36svh);
-  }
   #home #resume {
-    margin: 17px 0 22px;
+    margin: 15px 0 18px;
   }
   .home-nav button {
     padding-block: 9px;
   }
 }
 @media (max-height: 620px) and (orientation: portrait) {
-  .pendant {
-    width: clamp(136px, 100svh - 387px, 206px);
-  }
   .home-nav button {
     padding-block: 7px;
   }
+  #home #resume {
+    margin: 12px 0 15px;
+  }
+}
+@media (max-height: 610px) and (orientation: landscape) {
   #home {
-    gap: 2svh;
+    padding-block: 1.8svh;
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {
@@ -449,9 +512,9 @@
     font-size: 32px;
   }
   #home {
-    width: 87vw;
+    width: 91vw;
     gap: 3%;
-    padding: 2svh 0;
+    padding: 1svh 0;
   }
   .pendant {
     width: min(38vw, 68svh);
@@ -460,11 +523,29 @@
     font-size: min(4.8vw, 8.5svh);
   }
   #home #resume {
-    margin: 13px 0 18px;
+    margin: 10px 0 13px;
     font-size: 15px;
     padding: 6px;
     min-width: 212px;
     min-height: 38px;
+  }
+  #weekly-link {
+    --rose: 34px;
+    gap: 3%;
+    padding: 5px 4%;
+    margin-bottom: 7px;
+    border-radius: 14px;
+  }
+  #weekly-link::before {
+    border-radius: 10px;
+  }
+  #weekly-link span {
+    font-size: clamp(17px, 2.55vw, 21px);
+  }
+  #weekly-link small {
+    font-size: 12px;
+    letter-spacing: 0;
+    margin: 0;
   }
   .home-nav button {
     padding: 7px 0;

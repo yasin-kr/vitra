@@ -55,6 +55,9 @@ export function PersonalGallery({ ui }: { ui: GameController }) {
         </div>
       )}
       <div className="album-actions">
+        <button className="secondary" id="weekly-gallery-link" onClick={() => ui.goWeekly(true)}>
+          Haftalık Şaheserler
+        </button>
         <button
           type="button"
           className={finished.length ? 'secondary' : 'gold'}

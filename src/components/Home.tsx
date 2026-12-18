@@ -94,6 +94,45 @@ function SunIcon() {
   )
 }
 
+function WeeklyRose() {
+  return (
+    <svg
+      viewBox="-32 -32 64 64"
+      className="weekly-rose"
+      aria-hidden="true"
+      fill="none"
+      stroke="#ffdc92"
+      strokeLinejoin="round"
+    >
+      <defs>
+        <linearGradient id="week-gilt" x1="0" y1="0" x2=".6" y2="1">
+          <stop stopColor="#e0983e" />
+          <stop offset=".35" stopColor="#fff2bb" />
+          <stop offset=".65" stopColor="#bc702c" />
+          <stop offset="1" stopColor="#ffe4a3" />
+        </linearGradient>
+        <linearGradient id="week-petal" x1=".2" y1="0" x2=".6" y2="1">
+          <stop stopColor="#9ffff0" />
+          <stop offset=".38" stopColor="#13cfb7" />
+          <stop offset=".76" stopColor="#047180" />
+          <stop offset="1" stopColor="#073651" />
+        </linearGradient>
+      </defs>
+      <circle r="29" fill="#05334a" stroke="url(#week-gilt)" strokeWidth="2.8" />
+      <circle r="26" strokeWidth=".7" />
+      {Array.from({ length: 7 }, (_, i) => (
+        <g key={i} transform={`rotate(${(360 * i) / 7})`}>
+          <path d="M0 -26Q14 -17 0 -5Q-14 -17 0 -26Z" fill="url(#week-petal)" strokeWidth="1.2" />
+          <path d="M0 -23 -4 -16 0 -8Z" fill="#cbfff9" stroke="none" opacity=".48" />
+          <path d="M8 -22 10 -19 6 -15Z" fill="#ffdd91" strokeWidth=".5" />
+        </g>
+      ))}
+      <circle r="7.4" fill="url(#week-gilt)" />
+      <path d="M0 -9Q1 -1 9 0Q1 1 0 9Q-1 1 -9 0Q-1 -1 0 -9Z" fill="#fffce1" stroke="none" />
+    </svg>
+  )
+}
+
 export function Home({ ui }: { ui: GameController }) {
   const { featured, finished, works } = ui
   const lit = works.filter((w) => w.completed).length
@@ -150,7 +189,7 @@ export function Home({ ui }: { ui: GameController }) {
           {ui.album.title.toLocaleUpperCase('tr')}
           <Filigree />
         </div>
-        <h1 id="current-work">{featured ? art.title : 'Koleksiyon tamamlandı'}</h1>
+        <h1 id="current-work">{featured ? art.title : <span>Koleksiyon tamamlandı</span>}</h1>
         <div className="home-detail">
           {started && (
             <span className="facets" aria-hidden="true">
@@ -166,6 +205,17 @@ export function Home({ ui }: { ui: GameController }) {
             <path d="M6 4.5q0-2.5 2.5-1l12 7.2q2 1.3 0 2.6l-12 7.2Q6 22 6 19.5Z" />
           </svg>
           {action}
+        </button>
+        <button type="button" id="weekly-link" onClick={() => ui.goWeekly()}>
+          <WeeklyRose />
+          <span>
+            Haftanın Vitrayı
+            <small>{ui.weekLabel}</small>
+          </span>
+          <svg viewBox="0 0 36 24" aria-hidden="true" stroke="currentColor" fill="none">
+            <path d="M3 12h28m-9-9q2 7 10 9-8 2-10 9" strokeWidth="1.5" />
+            <path d="m1 12 4-2 4 2-4 2Z" fill="currentColor" />
+          </svg>
         </button>
         <nav className="home-nav" aria-label="Vitraylarım">
           <button id="collections" onClick={ui.goCollection}>

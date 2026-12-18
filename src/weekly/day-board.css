@@ -1,0 +1,308 @@
+#day-board {
+  width: min(100%, 810px);
+  flex: 1;
+  min-height: 0;
+  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(8px, 1.6svh, 22px);
+  padding: 0 12px clamp(8px, 2svh, 22px);
+  color: var(--ivory);
+}
+.day-heading {
+  display: grid;
+  gap: clamp(6px, 1svh, 12px);
+}
+#day-board .progress {
+  width: min(65vw, 272px);
+  gap: clamp(8px, 2.5vw, 12px);
+}
+.day-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: radial-gradient(ellipse closest-side, #527bc224 20%, #6185df11 68%, transparent);
+}
+.day-stage > svg {
+  width: 100%;
+  height: 100%;
+}
+.day-socket {
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: fill-opacity 0.2s;
+}
+.day-socket:focus-visible {
+  stroke: #fff8c8;
+  stroke-width: 3;
+  fill: #374f79;
+}
+.day-socket.guided {
+  fill: #443333;
+}
+.day-glow {
+  pointer-events: none;
+  fill: #ffe2730a;
+  stroke: #fff4b6;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 5px #ffde53) drop-shadow(0 0 10px #ff9d11);
+  animation: day-pulse 1.9s ease-in-out infinite;
+}
+.day-glow.near {
+  stroke: #f3fffc;
+  fill: #bffdec38;
+  filter: drop-shadow(0 0 7px #51ece2);
+  animation: none;
+}
+.day-flash {
+  pointer-events: none;
+  animation: day-fade 840ms ease-out both;
+}
+.day-sweep {
+  transform-box: fill-box;
+  animation: day-sweep 880ms ease-out both;
+}
+.day-controls {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: clamp(7px, 1.5svh, 18px);
+}
+#day-board[data-done='true'] .day-controls {
+  /* Keep the stage stationary while the completion actions appear. */
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 260ms ease,
+    visibility 260ms;
+}
+.day-caption {
+  font: 400 clamp(14px, min(4.35vw, 2.5svh), 18px)/1.35 var(--sans);
+  display: grid;
+  min-height: 2.7em;
+  align-content: center;
+  text-align: center;
+  text-wrap: balance;
+  color: #e8e5de;
+}
+.day-tray {
+  width: min(100%, 50svh, 478px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: relative;
+}
+.day-slot {
+  position: relative;
+  aspect-ratio: 1.09;
+  display: grid;
+  place-items: center;
+}
+.day-slot::before {
+  content: '';
+  position: absolute;
+  inset: 7% 11%;
+  border-radius: 50%;
+  border: 1px solid #e3c18524;
+  background: radial-gradient(ellipse, #4b70c42e, transparent 74%);
+}
+.day-slot > span {
+  color: #e9cf9188;
+}
+.day-piece {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 38%;
+  touch-action: none;
+  cursor: grab;
+  -webkit-touch-callout: none;
+}
+.day-piece:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.28s;
+  background: radial-gradient(ellipse, #ffc57856, transparent 71%);
+}
+.day-piece[aria-pressed='true']:before {
+  opacity: 0.85;
+}
+.day-piece[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  bottom: -1px;
+  background: #ffe8af;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px #ffc04e;
+}
+.day-piece[data-held] {
+  z-index: 5;
+  cursor: grabbing;
+}
+.day-carrier {
+  position: absolute;
+  width: 76%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.day-spin,
+.day-spin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.day-spin {
+  transition: transform 0.46s cubic-bezier(0.23, 0.035, 0.115, 1);
+}
+.day-spin .day-sweep {
+  animation-duration: 530ms;
+}
+.day-piece[data-held] .day-carrier {
+  will-change: transform;
+}
+.day-piece:not([data-held]) .day-spin svg {
+  filter: drop-shadow(0 4px 6px #02020d99);
+}
+#day-hint {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 30px;
+  padding: 8px 15px;
+  color: var(--gold);
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  border: 1px solid #f1ce9647;
+  background: linear-gradient(140deg, #25385d99, #0e193a77);
+  transition:
+    background 0.22s,
+    opacity 0.2s;
+}
+#day-hint span {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #edce9821;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes day-pulse {
+  50% {
+    opacity: 0.62;
+  }
+}
+@keyframes day-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes day-sweep {
+  from {
+    transform: translateX(-105%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.86;
+  }
+  to {
+    transform: translateX(105%);
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .day-piece:hover::before {
+    opacity: 0.5;
+  }
+  .day-socket:not(.guided):hover {
+    fill: #233052;
+  }
+  #day-hint:enabled:hover {
+    background: #2e416a99;
+  }
+}
+@media (min-aspect-ratio: 11/10) {
+  #day-board {
+    width: min(97%, 166svh, 1370px);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: 3%;
+  }
+  .day-stage {
+    grid-column: 1;
+    grid-row: 1/5;
+  }
+  .day-heading {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+  #day-board .progress {
+    width: min(32vw, 300px);
+  }
+  .day-controls {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+  }
+  .day-tray {
+    width: min(100%, 61svh, 493px);
+  }
+}
+@media (max-height: 520px) {
+  #day-board {
+    gap: 4px;
+    padding-bottom: 4px;
+  }
+  .day-heading,
+  .day-controls {
+    gap: 4px;
+  }
+  .day-heading h1 {
+    font-size: clamp(20px, 6.6svh, 28px);
+  }
+  .day-caption {
+    font-size: 14px;
+  }
+  #day-board .progress {
+    gap: 8px;
+  }
+  .day-tray {
+    width: min(100%, 64svh);
+  }
+}
+@media (orientation: landscape) and (max-height: 307px) {
+  #day-board .progress {
+    display: none;
+  }
+  .day-tray {
+    width: min(100%, 53svh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-glow {
+    animation: none;
+  }
+  .day-sweep,
+  .day-flash {
+    display: none;
+  }
+  .day-spin {
+    transition: none;
+  }
+}
+:root[data-quality='low'] .day-glow {
+  animation: none;
+  filter: none;
+}

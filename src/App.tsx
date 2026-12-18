@@ -2,7 +2,7 @@ import { Collections } from './components/Collections'
 import { OceanRoom } from './components/OceanRoom'
 import { SkyRoom } from './components/SkyRoom'
 import { isMasterpiece, pieceCount } from './domain'
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { LightRoom } from './components/LightRoom'
 import { Home } from './components/Home'
 import { PersonalGallery, Viewer } from './components/PersonalGallery'
@@ -15,6 +15,7 @@ import { Tray } from './components/Tray'
 import { Definitions } from './components/Glass'
 import { Atmosphere } from './components/Atmosphere'
 
+const Weekly = lazy(() => import('./weekly/Weekly'))
 export function App() {
   const ui = useGame(),
     motion = useMovement(ui)
@@ -28,17 +29,23 @@ export function App() {
     screen.page === 'viewer' ? ui.finished.find((w) => w.art.id === screen.art.id) : undefined
   const title = playing
     ? level.title
-    : screen.page === 'room'
-      ? ui.sky
-        ? 'Yıldız Rasathanesi'
-        : 'Işık Odası'
-      : screen.page === 'home'
-        ? 'Ana sayfa'
-        : screen.page === 'collection'
-          ? 'Koleksiyonlar · ' + ui.album.title
-          : screen.page === 'collections'
-            ? 'Koleksiyonlar'
-            : (viewed?.art.title ?? 'Galerim')
+    : screen.page === 'weekly'
+      ? screen.tab === 'studio'
+        ? 'Prova Atölyesi'
+        : screen.tab === 'archive'
+          ? 'Haftalık Şaheserler'
+          : 'Haftanın Vitrayı'
+      : screen.page === 'room'
+        ? ui.sky
+          ? 'Yıldız Rasathanesi'
+          : 'Işık Odası'
+        : screen.page === 'home'
+          ? 'Ana sayfa'
+          : screen.page === 'collection'
+            ? 'Koleksiyonlar · ' + ui.album.title
+            : screen.page === 'collections'
+              ? 'Koleksiyonlar'
+              : (viewed?.art.title ?? 'Galerim')
   const { cancel } = motion
   useEffect(() => {
     document.title = 'VİTRA · ' + title
@@ -64,6 +71,18 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, busy, won, undo, hint, n])
+  if (screen.page === 'weekly')
+    return (
+      <Suspense
+        fallback={
+          <p role="status" className="week-loading">
+            Vitray hazırlanıyor…
+          </p>
+        }
+      >
+        <Weekly ui={ui} route={screen} />
+      </Suspense>
+    )
   if (screen.page === 'collections') return <Collections ui={ui} />
   if (screen.page === 'room' && ui.sky) return <SkyRoom ui={ui} quality={ui.environment.quality} />
   if (screen.page === 'room' && ui.ocean)

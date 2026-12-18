@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useState, useReducer, useCallback } from 'react'
+import { useCalendar } from '../weekly/useCalendar'
+import type { WeekRoute } from './screens'
 import { useEnvironment } from './environment'
 import { useNextArtwork, useRoomPreview } from './artwork'
 import { beginTransition, settleTransition } from './transitions'
@@ -141,6 +143,7 @@ export function useGame() {
   const [screen, setScreen] = useState(() =>
     accessibleScreen(readScreen(), (id) => album.get(id)!.completed),
   )
+  const calendar = useCalendar(['weekly', 'gallery', 'home'].includes(screen.page))
   const [skyReveal, setSkyReveal] = useState(false)
   const [roomArrival, setRoomArrival] = useState<string>()
   useEffect(() => {
@@ -234,7 +237,7 @@ export function useGame() {
       : undefined,
   )
   useRoomPreview(playing && game.n !== 3 && isWon(game), ocean, sky)
-  const page = screen.page
+  const page = screen.page === 'weekly' ? 'gallery' : screen.page
   const themed = page === 'room' || page === 'game' || page === 'viewer' || page === 'collection'
   const oceanMix = ocean && themed
   const skyMix = sky && themed
@@ -384,7 +387,11 @@ export function useGame() {
   function openArtwork(art: LevelSpec) {
     if (isMasterpiece(art.mode) && audioOn) sound.unlock()
     const source: Menu =
-      screen.page === 'viewer' || screen.page === 'game' ? screen.source : screen.page
+      screen.page === 'weekly'
+        ? 'home'
+        : screen.page === 'viewer' || screen.page === 'game'
+          ? screen.source
+          : screen.page
     visit({ page: 'game', art, source })
   }
   function viewArtwork(art: LevelSpec) {
@@ -416,7 +423,7 @@ export function useGame() {
     visit({ page: 'room', album, source: 'collections' })
   }
   function goRoom() {
-    if (screen.page === 'room') return
+    if (screen.page === 'room' || screen.page === 'weekly') return
     if (
       !sky &&
       unlocked &&
@@ -480,6 +487,21 @@ export function useGame() {
     stopReveal: () => sound.stopReveal(),
     finished,
     featured,
+    calendar,
+    weekLabel: calendar.label,
+    goWeekly: (archive = false) =>
+      visit({
+        page: 'weekly',
+        tab: archive ? 'archive' : 'current',
+        source: screen.page === 'gallery' ? 'gallery' : 'home',
+      }),
+    weekNavigate: (target: WeekRoute, replace = false) => visit(target, replace),
+    exitWeek: (gallery: boolean) => visit({ page: gallery ? 'gallery' : 'home' }, true),
+    weekSound: (type: 'turn' | 'place' | 'wrong' | 'hint' | 'finish' | 'reveal') => {
+      if (type === 'reveal') sound.reveal(false, false, environment.reduced)
+      else sound.play(type === 'wrong' ? 'return' : type)
+      if (type === 'place' || type === 'finish') pulse(mix.haptics, type === 'place' ? 10 : 24)
+    },
     goHome: () => visit({ page: 'home' }),
     goCollection: () => visit({ page: 'collections' }),
     openCollection: (album: Album) => visit({ page: 'collection', album }),
