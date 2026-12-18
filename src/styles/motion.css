@@ -132,3 +132,211 @@
     will-change: auto;
   }
 }
+
+/* The same amber edge remains attached to the two halves of a visual hint. */
+.piece.guided .spin {
+  filter: drop-shadow(0 0 3px #fffbb6) drop-shadow(0 0 10px #ffb235ad);
+}
+.piece.guided:not([data-held])::before {
+  opacity: 0.82;
+  background: radial-gradient(ellipse, #fff5a9, #f2b23199 34%, transparent 70%);
+}
+.guide-line,
+.track.lit {
+  stroke: #fffaca;
+  stroke-width: 2.7px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  animation: guide-pulse 1.85s ease-in-out infinite;
+}
+.track.lit {
+  fill: #ffbd3926;
+  filter: drop-shadow(0 0 4px #ffc246) drop-shadow(0 0 11px #ffac1b);
+}
+.track.lit.hover {
+  stroke-width: 3px;
+  animation: none;
+}
+@keyframes guide-pulse {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+    stroke: #fff;
+  }
+}
+.balance {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 1px;
+  left: calc(50% + 12px);
+  min-width: 1.53em;
+  height: 1.53em;
+  padding-inline: 0.28em;
+  border-radius: 100px;
+  color: #172b29;
+  font: 600 13px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(140deg, #fff3c6, #daa355);
+  box-shadow: 0 1px 6px #001114aa;
+}
+.assist:disabled:not([data-count='0']) {
+  opacity: 0.8;
+}
+#end p.collection-reward {
+  color: #ffe4a1;
+}
+.hayat .board[data-phase='scatter'] {
+  pointer-events: none;
+  z-index: 2;
+}
+.scattering > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hayat .board[data-phase='preview']::before,
+.hayat .board[data-phase='recall']::before {
+  box-shadow:
+    0 8px 28px #000b,
+    0 0 69px 9px #ffc84b55;
+}
+.hayat .board[data-phase='preview'] .shine::after {
+  animation: sun 3.35s 0.3s ease-in-out both;
+}
+.hayat .board[data-phase='recall'] .shine::after {
+  animation: sun 1.5s ease-in-out both;
+}
+.hayat .board[data-phase='won']::before {
+  animation: tree-sun 2.4s ease-out;
+}
+@keyframes tree-sun {
+  28% {
+    box-shadow:
+      0 0 75px #ffe082a8,
+      0 0 175px 45px #ffb33685;
+  }
+}
+.seam {
+  animation: reveal-brass 0.82s ease-out both;
+}
+@keyframes reveal-brass {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px #ffcb72);
+  }
+  100% {
+    filter: none;
+  }
+}
+.memory::before {
+  display: none;
+}
+#tray.waiting {
+  visibility: hidden;
+}
+.preview-note {
+  position: absolute;
+  top: 48%;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  gap: clamp(5px, 1svh, 12px);
+  color: var(--gold);
+  font-size: clamp(14px, 2svh, 18px);
+}
+.preview-note .icon {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.2;
+}
+.memory-time {
+  display: block;
+  width: 150px;
+  height: 2px;
+  background: #ffe1a32b;
+  border-radius: 100%;
+}
+.memory-time::before {
+  content: '';
+  display: block;
+  background: var(--gold);
+  box-shadow: 0 0 5px #ffca70;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  animation: elapse 5s linear forwards;
+}
+@keyframes elapse {
+  to {
+    transform: scaleX(0);
+  }
+}
+#skip-preview {
+  color: var(--gold);
+}
+#skip-preview:disabled {
+  visibility: hidden;
+}
+#recall {
+  border: 1px solid #e7b96d88;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  border-radius: 100px;
+  background: linear-gradient(135deg, #ecce830e, #04242899);
+  gap: 12px;
+  padding: 9px 21px;
+  min-height: 44px;
+}
+#recall .balance {
+  position: static;
+  font-size: 14px;
+}
+#recall .memory-time {
+  position: absolute;
+  bottom: 0;
+  width: 70%;
+  left: 15%;
+}
+#recall .memory-time::before {
+  animation-duration: 2s;
+}
+.hayat #tray[inert]:not(.waiting) {
+  opacity: 0.38;
+}
+@media (max-height: 600px) {
+  #recall {
+    padding-block: 4px;
+    min-height: 40px;
+  }
+  .preview-note .icon {
+    width: 23px;
+    height: 23px;
+  }
+  .assist .balance {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seam,
+  .track.lit,
+  .guide-line {
+    animation: none;
+  }
+  .memory-time {
+    visibility: hidden;
+  }
+}
+
+.hayat .socket {
+  border-radius: 0;
+}
+.hayat .socket:focus-visible {
+  background: #ffdf8c22;
+}
