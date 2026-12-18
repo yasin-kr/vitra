@@ -1,8 +1,10 @@
 # VİTRA · Işığın İzinde
 
-[Ana sayfa](https://yasin-kr.github.io/vitra/) · [Koleksiyonlar](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar) · [Galerim](https://yasin-kr.github.io/vitra/?sayfa=galerim)
+[Ana sayfa](https://yasin-kr.github.io/vitra/) · [Koleksiyonlar](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar) · [Işık Odası](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi) · [Galerim](https://yasin-kr.github.io/vitra/?sayfa=galerim)
 
-**Kaldığın yerden devam et** en son üzerinde çalıştığın yarım vitrayı açar. Yarım kalan eser yoksa ilk eksik vitrayı önerir. Tüm eserler bitince ana sayfadan doğrudan galerine geçebilirsin.
+**Kaldığın yerden devam et** en son üzerinde çalıştığın yarım vitrayı açar. Yarım kalan eser yoksa ilk eksik vitrayı önerir. İlk altı eser bitince Işık Odası’na, gizli vitrayı da tamamladığında galerine geçebilirsin.
+
+**Işık Odası** altı ana vitrayın ilerlemesini gösterir. Soluk pencereden bulmacaya başla veya kaldığın yerden devam et. Tamamlanan pencereye dokunarak vitraya yakından bak. Altıncı eserden sonra üstteki kapak açılır. Gizli Hayat Ağacı bulmacasını başlatmak için bu pencereye dokun. Sağdaki ok ışık gösterisini yeniden oynatır. Oyunun ses ayarı açılış melodisini de kontrol eder.
 
 **Galerim** yalnızca tamamladığın vitrayları gösterir. Eseri büyütmek için üzerine dokun. Işığı parmağınla veya farenle gezdir. Birden fazla eser varsa oklarla aralarında geçiş yapabilirsin. Galeride gezinmek kaldığın yeri değiştirmez. Üç parçalık eğitim galerine eklenmez.
 
@@ -16,6 +18,7 @@
 | [Kızıl Tilki](https://yasin-kr.github.io/vitra/?eser=tilki) | 14 |
 | [Kutup Baykuşu](https://yasin-kr.github.io/vitra/?eser=baykus) | 16 |
 | [Tavus Kuşu](https://yasin-kr.github.io/vitra/?eser=tavus) | 18 |
+| [Hayat Ağacı](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi) | 20 · altı ana vitray tamamlandığında açılır |
 
 Her eserin kaydı ayrıdır. Sol üstteki ok geldiğin ekrana döner. VİTRA logosuyla ana sayfaya geçebilirsin. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
 
