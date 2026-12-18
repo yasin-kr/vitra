@@ -1,6 +1,8 @@
-import { useEffect, useState, useReducer, useCallback, useRef } from 'react'
+import { useEffect, useState, useReducer, useCallback } from 'react'
 import { GlassAudio } from '../audio/GlassAudio'
 import {
+  collection,
+  hasCompleted,
   levelFor,
   isWon,
   loadGame,
@@ -11,12 +13,14 @@ import {
   select,
   turnsNeeded,
   type Mode,
+  type LevelSpec,
   type GameState,
 } from '../domain'
 import { instructions } from './messages'
 
 type Session = {
   game: GameState
+  completed: boolean
   history: GameState[]
   lit: boolean
   last: number | null
@@ -29,8 +33,8 @@ type Action =
   | { type: 'restart'; mode: Mode }
   | { type: 'resume'; session: Session }
 
-function init(game: GameState): Session {
-  return { game, history: [], lit: false, last: null, notice: '' }
+function init(game: GameState, completed = false): Session {
+  return { game, completed, history: [], lit: false, last: null, notice: '' }
 }
 function update(s: Session, a: Action): Session {
   const { game, history } = s
@@ -44,6 +48,7 @@ function update(s: Session, a: Action): Session {
       if (next === game) return s
       return {
         game: next,
+        completed: s.completed || (next.n !== 3 && isWon(next)),
         lit: !seat && s.lit && game.selected === a.id,
         last: seat ? a.id : null,
         history: [...history.slice(-79), game],
@@ -61,21 +66,44 @@ function update(s: Session, a: Action): Session {
       return { ...s, notice: '' }
     case 'undo':
       return history.length
-        ? { ...init(history[history.length - 1]), history: history.slice(0, -1) }
+        ? { ...init(history[history.length - 1], s.completed), history: history.slice(0, -1) }
         : s
     case 'resume':
       return a.session
     case 'restart':
-      return init(makeGame(a.mode))
+      return init(makeGame(a.mode), s.completed)
   }
 }
+function route() {
+  const slug = new URLSearchParams(window.location.search).get('eser')
+  return collection.find((art) => art.slug === slug)
+}
+
+function readAlbum() {
+  return new Map(
+    collection.map(({ id, mode }) => {
+      const { state } = loadGame(mode === 9 ? 3 : mode)
+      return [id, init(state, hasCompleted(mode))] as const
+    }),
+  )
+}
+
+function playable(session: Session) {
+  // Completing the introductory three pieces unlocks the full butterfly on its next visit.
+  return session.game.n === 3 && isWon(session.game)
+    ? init(makeGame(9), session.completed)
+    : session
+}
+
 export function useGame() {
-  const [saved] = useState(() => {
-    const artwork = new URLSearchParams(window.location.search).get('eser')
-    return loadGame(artwork === 'koi' ? 12 : artwork === 'kelebek' ? 3 : undefined)
+  const [saved] = useState(() => loadGame())
+  const [album, setAlbum] = useState(readAlbum)
+  const [atHome, setAtHome] = useState(() => !route())
+  const [s, dispatch] = useReducer(update, null, () => {
+    const requested = route()
+    const previous = album.get((requested ?? levelFor(saved.state.n)).id)!
+    return requested ? playable(previous) : previous
   })
-  const sessions = useRef(new Map<string, Session>())
-  const [s, dispatch] = useReducer(update, saved.state, init)
   const [audioOn, setSound] = useState(saved.audioOn)
   const [sound] = useState(() => new GlassAudio())
   const { game, history, lit, notice, last } = s
@@ -119,18 +147,54 @@ export function useGame() {
     }
     sound.testSound()
   }
-  function switchArtwork() {
-    const mode = game.n === 12 ? 3 : 12
-    sessions.current.set(levelFor(game.n).id, { ...s, last: null, notice: '' })
-    const session = sessions.current.get(levelFor(mode).id) ?? init(loadGame(mode).state)
-    dispatch({ type: 'resume', session })
+  const navigate = useCallback(
+    (art?: LevelSpec) => {
+      const current = levelFor(s.game.n)
+      if (!atHome) {
+        setAlbum((old) =>
+          new Map(old).set(current.id, { ...s, notice: '', last: null, lit: false }),
+        )
+      }
+      if (art && (atHome || current.id !== art.id)) {
+        dispatch({ type: 'resume', session: playable(album.get(art.id)!) })
+      }
+      setAtHome(!art)
+      window.scrollTo(0, 0)
+    },
+    [s, album, atHome],
+  )
+  useEffect(() => {
+    const back = () => navigate(route())
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [navigate])
+  function openArtwork(art: LevelSpec) {
     try {
       const url = new URL(window.location.href)
-      url.searchParams.set('eser', mode === 12 ? 'koi' : 'kelebek')
-      window.history.replaceState(window.history.state, '', url)
+      url.searchParams.set('eser', art.slug)
+      window.history.pushState({ fromCollection: true }, '', url)
     } catch {
-      /* Embedded browsers may block URL changes. */
+      /* Embedded browsers may block history updates. */
     }
+    navigate(art)
+  }
+  function goHome() {
+    try {
+      if (
+        window === window.top &&
+        window.history.state?.fromCollection &&
+        window.history.length > 1
+      ) {
+        window.history.back()
+        return
+      }
+      const url = new URL(window.location.href)
+      url.searchParams.delete('eser')
+      window.history.replaceState(null, '', url)
+    } catch {
+      /* The in-memory collection also works without a URL change. */
+    }
+    navigate()
   }
   function turn(id: number) {
     sound.unlock()
@@ -161,7 +225,10 @@ export function useGame() {
     history,
     notice: notice || instructions(game, lit),
     level: levelFor(game.n),
-    switchArtwork,
+    album,
+    atHome,
+    goHome,
+    openArtwork,
     supportsMediaMode: sound.supportsMediaMode,
     testSound,
     toggleSound,
