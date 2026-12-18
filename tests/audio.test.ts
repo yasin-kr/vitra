@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GlassAudio } from '../src/audio/GlassAudio'
-import { cues, recordings } from '../src/audio/resonance'
+import { cues, recordings, peakCurve } from '../src/audio/resonance'
 
 describe('Cam kayıtları', () => {
   it('dokuz kayıt tek kanallı, kısa, kesintisiz ve güvenli seviyede', () => {
@@ -35,6 +35,16 @@ describe('Cam kayıtları', () => {
     expect(new Set([...cues.turn.takes, ...cues.place.takes]).size).toBe(6)
     expect(cues.finish.delay).toBeGreaterThan(0.15)
   })
+  it('çıkış düşük sesleri değiştirmeden üst üste gelen en yüksek darbeleri sınırlar', () => {
+    expect(cues.turn.volume).toBeCloseTo(10 ** (7 / 20))
+    expect(cues.place.volume).toBeCloseTo(10 ** (5.5 / 20))
+    expect(peakCurve[1024]).toBe(-0.5)
+    expect(peakCurve[2048]).toBe(0)
+    expect(peakCurve[3072]).toBe(0.5)
+    expect(peakCurve.every((x, i) => Math.abs(x) < 0.82 && (!i || x >= peakCurve[i - 1]))).toBe(
+      true,
+    )
+  })
 })
 
 function playerFixture() {
@@ -43,13 +53,22 @@ function playerFixture() {
   const stop = vi.fn()
   const close = vi.fn(async () => {})
   const connect = vi.fn()
+  const output = { connect, disconnect: vi.fn(), curve: null, oversample: 'none' }
+  const audio = { state: 'running' }
+  const resume = vi.fn(async () => {
+    audio.state = 'running'
+  })
   const decode = vi.fn(async (b: ArrayBuffer) => ({ url: new TextDecoder().decode(b) }))
   const fetchAudio = vi.fn(async (url: string) => ({
     ok: true,
     arrayBuffer: async () => new TextEncoder().encode(url).buffer,
   }))
   class TestContext {
-    state = 'running'
+    get state() {
+      return audio.state
+    }
+    resume = resume
+    createWaveShaper = () => output
     currentTime = 0
     close = close
     decodeAudioData = decode
@@ -70,12 +89,123 @@ function playerFixture() {
   vi.stubGlobal('document', doc)
   vi.stubGlobal('window', { AudioContext: TestContext })
   const player = new GlassAudio()
-  return { player, doc, fetchAudio, start, stop, close, decode }
+  return { player, doc, fetchAudio, start, stop, close, decode, connect, output, audio, resume }
 }
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 describe('GlassAudio', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('yalnızca ses denemesi medya moduna geçer, arka planda ve sessizde önceki moda döner', async () => {
+    const audioSession = { type: 'ambient' }
+    vi.stubGlobal('navigator', { audioSession })
+    const { player, start, doc } = playerFixture()
+    player.unlock()
+    expect(audioSession.type).toBe('ambient')
+    player.testSound()
+    expect(audioSession.type).toBe('playback')
+    await settle()
+    expect(start).toHaveBeenCalledWith(cues.place.takes[0], 0)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(audioSession.type).toBe('ambient')
+    doc.hidden = false
+    player.unlock()
+    expect(audioSession.type).toBe('playback')
+    player.setEnabled(false)
+    expect(audioSession.type).toBe('ambient')
+    player.setEnabled(true)
+    player.unlock()
+    expect(audioSession.type).toBe('ambient')
+    player.dispose()
+  })
+
+  it('medya tercihini sonraki oturumda ilk hareketi bekleyerek uygular', () => {
+    const audioSession = { type: 'auto' }
+    vi.stubGlobal('navigator', { audioSession })
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key),
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    })
+    const { player } = playerFixture()
+    player.testSound()
+    player.dispose()
+    const next = new GlassAudio()
+    next.setEnabled(true)
+    expect(audioSession.type).toBe('auto')
+    next.unlock()
+    expect(audioSession.type).toBe('playback')
+    next.setEnabled(false)
+    next.dispose()
+    expect(store.size).toBe(0)
+    expect(audioSession.type).toBe('auto')
+  })
+
+  it('medya modu desteklenmese veya değiştirilemese de deneme kaydı çalar', async () => {
+    for (const audioSession of [undefined, Object.freeze({ type: 'auto' })]) {
+      vi.stubGlobal('navigator', { audioSession })
+      const { player, start } = playerFixture()
+      player.testSound()
+      await settle()
+      expect(start).toHaveBeenCalledWith(cues.place.takes[0], 0)
+      player.dispose()
+    }
+  })
+
+  it('ilk ses 250 ms sonra hazır olsa da çalar ve ortak çıkıştan geçer', async () => {
+    const { player, start, connect, output } = playerFixture()
+    const time = vi.spyOn(performance, 'now').mockReturnValue(0)
+    player.play('turn')
+    time.mockReturnValue(470)
+    await settle()
+    expect(start).toHaveBeenCalledOnce()
+    expect(connect).toHaveBeenCalledWith(output)
+    expect(output.curve).toBe(peakCurve)
+    expect(output.oversample).toBe('2x')
+    player.dispose()
+  })
+
+  it('birden çok başlatma isteğini birleştirir ve sonraki dokunuşta kesintiden döner', async () => {
+    const { player, start, audio, resume } = playerFixture()
+    audio.state = 'suspended'
+    resume.mockRejectedValueOnce(new Error('gesture required'))
+    player.unlock()
+    player.play('turn')
+    await settle()
+    expect(resume).toHaveBeenCalledOnce()
+    expect(start).not.toHaveBeenCalled()
+    audio.state = 'interrupted'
+    player.unlock()
+    player.play('place')
+    await settle()
+    expect(resume).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls).toEqual([[cues.place.takes[0], 0]])
+    player.dispose()
+  })
+
+  it('askıda kalan bir izin isteği sonraki dokunuşu engellemez', async () => {
+    const { player, start, audio, resume } = playerFixture()
+    audio.state = 'suspended'
+    let resolve!: () => void
+    resume.mockReturnValueOnce(
+      new Promise<void>((ok) => {
+        resolve = ok
+      }),
+    )
+    player.play('turn')
+    await settle()
+    player.play('place')
+    resolve()
+    await settle()
+    expect(resume).toHaveBeenCalledTimes(2)
+    expect(start.mock.calls).toEqual([[cues.place.takes[0], 0]])
+    player.dispose()
+  })
 
   it('kayıtları önceden getirir, ilk işlemde çözer ve bir daha indirmez', async () => {
     const { player, fetchAudio, start, decode } = playerFixture()
