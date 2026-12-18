@@ -812,3 +812,103 @@ h1 {
     transition: none !important;
   }
 }
+
+/* Keep the title centred and the artwork controls outside the board. */
+h1 {
+  position: relative;
+}
+.change-art {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 5px);
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  color: var(--gold);
+  border-radius: 50%;
+}
+.change-art::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid #f0cd8c66;
+  border-radius: 50%;
+  background: #082a3044;
+}
+.change-art svg {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+.change-art:hover::before,
+.change-art:focus-visible::before {
+  border-color: var(--gold);
+}
+.koi .change-art {
+  left: auto;
+  right: calc(100% + 5px);
+  transform: translateY(-50%) rotate(180deg);
+}
+.koi .progress {
+  gap: clamp(7px, min(2.45vw, 1.65svh), 13px);
+  width: min(78vw, 355px);
+}
+.koi .gem.active {
+  box-shadow: 0 0 7px #84f6f9c4;
+  border-color: #bbffff;
+}
+.koi .board::before {
+  box-shadow:
+    0 12px 24px 4px #000c,
+    0 0 67px 8px #529bff36;
+}
+.koi #glint {
+  background:
+    radial-gradient(circle at var(--lx, 49%) var(--ly, 24%), #ffebb68c, transparent 38%),
+    linear-gradient(122deg, transparent 32%, #b9f2ff36 48%, transparent 64%);
+}
+.sound-check {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 auto 10px;
+  padding: 7px 15px;
+  min-height: 40px;
+  color: var(--gold);
+  font-size: 16px;
+}
+.sound-check .icon {
+  width: 20px;
+  height: 20px;
+}
+#sound-note {
+  display: block;
+  margin: -5px auto 14px;
+  letter-spacing: normal;
+  line-height: 1.35;
+  max-width: 290px;
+}
+@media (min-aspect-ratio: 11/10) and (min-width: 690px) {
+  h1 {
+    font-size: clamp(28px, min(3.95vw, 6svh), 60px);
+  }
+  .koi .progress {
+    width: min(34vw, 350px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  h1 {
+    font-size: min(4.25vw, 7.6svh);
+  }
+  .koi .progress {
+    width: 94%;
+    gap: min(1.9vw, 10px);
+  }
+  .change-art {
+    width: 34px;
+    height: 34px;
+  }
+  .change-art::before {
+    inset: 4px;
+  }
+}
