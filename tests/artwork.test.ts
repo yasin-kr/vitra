@@ -71,3 +71,26 @@ it('deduplicates the next read, evicts obsolete work and retries active art with
   primeArtwork('baykus')
   expect(discarded).not.toContain(artUrl('koi', 'thumb'))
 })
+
+it('does not promote an empty decoded image to the full atlas', async () => {
+  const reads: string[] = []
+  vi.stubGlobal('document', { hidden: false })
+  vi.stubGlobal(
+    'Image',
+    class {
+      src = ''
+      complete = true
+      naturalWidth = 0
+      naturalHeight = 0
+      async decode() {
+        reads.push(this.src)
+      }
+      removeAttribute() {}
+    },
+  )
+  retryArtwork('tilki')
+  await Promise.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(reads).toEqual([artUrl('tilki'), artUrl('tilki', 'small'), artUrl('tilki', 'thumb')])
+})
