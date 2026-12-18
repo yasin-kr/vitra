@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { Home } from './components/Home'
+import { PersonalGallery, Viewer } from './components/PersonalGallery'
 import { Gallery } from './components/Gallery'
 import { useGame } from './game/useGame'
 import { useMovement } from './game/useMovement'
@@ -14,15 +16,25 @@ export function App() {
   const { n, placed } = ui.game
   const { busy } = motion
   const { undo, hint, won, level } = ui
-  const { atHome, goHome } = ui
+  const { screen } = ui
+  const playing = screen.page === 'game'
+  const viewed =
+    screen.page === 'viewer' ? ui.finished.find((w) => w.art.id === screen.art.id) : undefined
+  const title = playing
+    ? level.title
+    : screen.page === 'home'
+      ? 'Ana sayfa'
+      : screen.page === 'collection'
+        ? 'Koleksiyonlar · Işığın İzinde'
+        : (viewed?.art.title ?? 'Galerim')
   const { cancel } = motion
   useEffect(() => {
-    document.title = 'VİTRA · ' + (atHome ? 'Işığın İzinde' : level.title)
+    document.title = 'VİTRA · ' + title
     return cancel
-  }, [level.title, atHome, cancel])
+  }, [title, cancel])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (atHome || busy || won || e.altKey || document.querySelector('dialog[open]')) return
+      if (!playing || busy || won || e.altKey || document.querySelector('dialog[open]')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         undo()
@@ -30,14 +42,26 @@ export function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [atHome, busy, won, undo, hint])
-  if (atHome)
+  }, [playing, busy, won, undo, hint])
+  if (!playing)
     return (
       <>
-        <Atmosphere />
-        <div id="album">
-          <Header key="home" ui={ui} cancel={cancel} />
-          <Gallery ui={ui} />
+        <Atmosphere scenic={screen.page === 'home'} />
+        <div id={screen.page === 'home' ? 'lobby' : 'album'}>
+          {viewed ? (
+            <Viewer ui={ui} art={viewed.art} />
+          ) : (
+            <>
+              <Header key={screen.page} ui={ui} cancel={cancel} />
+              {screen.page === 'home' ? (
+                <Home ui={ui} />
+              ) : screen.page === 'collection' ? (
+                <Gallery ui={ui} />
+              ) : (
+                <PersonalGallery ui={ui} />
+              )}
+            </>
+          )}
         </div>
       </>
     )
@@ -85,9 +109,9 @@ export function App() {
                   <button
                     id="bigger"
                     className="gold"
-                    onClick={n === 3 ? () => ui.restart(9) : goHome}
+                    onClick={n === 3 ? () => ui.restart(9) : ui.goGallery}
                   >
-                    {n === 3 ? '9 parçayla oyna' : 'Koleksiyona dön'}
+                    {n === 3 ? '9 parçayla oyna' : 'Galerimde gör'}
                   </button>
                   <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
                     Tekrar oyna
