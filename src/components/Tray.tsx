@@ -1,12 +1,15 @@
 import type { CSSProperties } from 'react'
-import { pieces } from '../domain'
 import type { GameController } from '../game/useGame'
 import type { Movement } from '../game/useMovement'
 import { Tile } from './Glass'
 import { Icon } from './Icon'
 
 export function Tray({ game: ui, motion: m }: { game: GameController; motion: Movement }) {
-  const { game: s, notice } = ui
+  const {
+    game: s,
+    notice,
+    level: { pieces },
+  } = ui
   return (
     <>
       <p id="message" role="status" aria-live="polite">

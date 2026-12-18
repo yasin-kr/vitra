@@ -70,6 +70,21 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           <Icon name="undo" />
           Son hamleni geri alabilirsin. Süre sınırı yok.
         </p>
+        <button
+          className="sound-check"
+          id="sound-test"
+          onClick={ui.testSound}
+          aria-describedby={ui.supportsMediaMode ? 'sound-note' : undefined}
+        >
+          <Icon name="on" />
+          {ui.audioOn ? 'Cam sesini dene' : 'Sesi aç ve dene'}
+        </button>
+        {ui.supportsMediaMode && (
+          <small id="sound-note">
+            Deneme, medya sesini açar. Çalan müzik durabilir. Normal moda dönmek için oyun sesini
+            kapatıp aç.
+          </small>
+        )}
         <button className="gold" id="continue" onClick={() => dialog.current?.close()}>
           Oyuna dön
         </button>
@@ -78,7 +93,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           id="again"
           onClick={() => {
             dialog.current?.close()
-            ui.restart(3)
+            ui.restart(ui.game.n === 12 ? 12 : 3)
           }}
         >
           {ui.game.n === 9 ? '3 parçalık öğreticiye dön' : 'Bu turu baştan oyna'}

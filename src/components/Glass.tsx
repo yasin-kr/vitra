@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef } from 'react'
-import { pieces, type Piece } from '../domain'
+import { levelFor, type Mode, type Piece } from '../domain'
 import { tileView } from '../game/geometry'
 
 function GlassCut({ piece: p }: { piece: Piece }) {
@@ -41,15 +41,17 @@ function GlassCut({ piece: p }: { piece: Piece }) {
   )
 }
 
-export const Definitions = memo(function Definitions() {
+export const Definitions = memo(function Definitions({ mode }: { mode: Mode }) {
+  const { pieces } = levelFor(mode)
+  const koi = mode === 12
   return (
     <svg className="defs" aria-hidden="true">
       <defs>
         <image
           id="atlas"
-          width="941"
-          height="1672"
-          href={import.meta.env.BASE_URL + 'assets/kelebek.png'}
+          width={koi ? 1254 : 941}
+          height={koi ? 1254 : 1672}
+          href={import.meta.env.BASE_URL + (koi ? 'assets/koi.png' : 'assets/kelebek.png')}
         />
         <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
           <stop stopColor="#fff2bd" />
@@ -78,7 +80,11 @@ export const Definitions = memo(function Definitions() {
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <clipPath id="boardEdge">
-          <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
+          {koi ? (
+            <path d="M615 12 L627 0 L637 12 A610 612 0 0 1 1229 607 L1249 619 L1229 631 A610 612 0 0 1 637 1234 L627 1246 L617 1234 A610 612 0 0 1 10 631 L0 619 L10 608 A610 612 0 0 1 615 12Z" />
+          ) : (
+            <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
+          )}
         </clipPath>
         {pieces.map((p) => (
           <GlassCut key={p.id} piece={p} />

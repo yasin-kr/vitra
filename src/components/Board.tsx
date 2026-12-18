@@ -1,13 +1,13 @@
 import type { PointerEvent } from 'react'
-import { level, pieces } from '../domain'
 import type { GameController } from '../game/useGame'
 import type { Movement } from '../game/useMovement'
 import { middle } from '../game/geometry'
 import { Seating } from './Glass'
-const percent = (x: number) => (x * 100) / level.viewBox[2] + '%'
 
 export function Board({ game: ui, motion: m }: { game: GameController; motion: Movement }) {
-  const { game: s, last, won, lit } = ui
+  const { game: s, last, won, lit, level } = ui
+  const { pieces } = level
+  const percent = (x: number) => (x * 100) / level.viewBox[2] + '%'
   const { near, board, socket } = m
   const empty = pieces.slice(0, s.n).filter((p) => !s.placed.includes(p.id))
   function illuminate(e: PointerEvent<HTMLDivElement>) {
@@ -21,7 +21,7 @@ export function Board({ game: ui, motion: m }: { game: GameController; motion: M
       id="board"
       className="board"
       ref={board}
-      aria-label="Kelebek vitrayı"
+      aria-label={level.title + ' vitrayı'}
       onPointerDown={illuminate}
       onPointerMove={illuminate}
     >
