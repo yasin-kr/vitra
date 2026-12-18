@@ -146,20 +146,16 @@ describe('Koi level', () => {
     expect(place(ready, 1, 1).slots).toEqual([0, 3, 2])
   })
 
-  it('gives accurate hints even for IDs absent from the butterfly', () => {
+  it('guides visually without names or rotation counts before and after turning', () => {
     let state = makeGame(12)
     expect(instructions(state, false)).toContain('kıvrım')
     for (const id of [...state.slots, ...state.remaining]) {
       if (id === null) throw Error('Unexpected empty slot')
       state = select(state, id)
-      const count = turnsNeeded(state, id)
-      if (count) {
-        const name = levelFor(12).pieces[id].name
-        expect(instructions(state, true)).toContain(name)
-        expect(instructions(state, true)).toContain(['', 'bir', 'iki', 'üç'][count] + ' kez')
-      }
+      const cue = 'Işıklı camı parlayan yuvaya yerleştir.'
+      expect(instructions(state, true)).toBe(cue)
       state = align(state, id)
-      expect(instructions(state, true)).toBe('Camı ışıklı yuvaya sürükle.')
+      expect(instructions(state, true)).toBe(cue)
       state = place(state, id, id)
       if (!isWon(state))
         expect(instructions(state, false)).toBe(state.placed.length + ' / 12 cam yerinde')
@@ -191,28 +187,33 @@ describe('Artwork collection', () => {
     expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(7)
   })
 
-  it.each(allArtworks)('provides a complete deck and a named hint for $slug', (art) => {
-    const n = art.mode
-    const game = makeGame(n)
-    const order = [...game.slots, ...game.remaining]
-    expect(levelFor(n)).toBe(art)
-    expect(art.pieces).toHaveLength(n)
-    expect(order).toHaveLength(n)
-    expect(game.rotation).toHaveLength(n)
-    if (n !== 9) expect(game.slots).toEqual([0, 1, 2])
-    if (n !== 9 && n !== 12) expect(art.viewBox).toEqual([0, 0, 1000, 1000])
-    for (const [id, piece] of art.pieces.entries()) {
-      expect(piece.id).toBe(id)
-      expect(piece.name.trim()).not.toBe('')
-      expect(piece.box[2]).toBeGreaterThan(0)
-      expect(piece.box[3]).toBeGreaterThan(0)
-      expect(order).toContain(id)
-      expect([-3, -2, -1, 0]).toContain(game.rotation[id])
-    }
-    expect(instructions(game, true)).toContain(art.pieces[0].name)
-    expect(instructions(game, false).length).toBeGreaterThan(0)
-    expect(instructions(place(align(game, 0), 0, 0), false)).toBe('1 / ' + n + ' cam yerinde')
-  })
+  it.each(allArtworks)(
+    'provides a complete deck and mode-appropriate guidance for $slug',
+    (art) => {
+      const n = art.mode
+      const game = makeGame(n)
+      const order = [...game.slots, ...game.remaining]
+      expect(levelFor(n)).toBe(art)
+      expect(art.pieces).toHaveLength(n)
+      expect(order).toHaveLength(n)
+      expect(game.rotation).toHaveLength(n)
+      if (n !== 9) expect(game.slots).toEqual([0, 1, 2])
+      if (n !== 9 && n !== 12) expect(art.viewBox).toEqual([0, 0, 1000, 1000])
+      for (const [id, piece] of art.pieces.entries()) {
+        expect(piece.id).toBe(id)
+        expect(piece.name.trim()).not.toBe('')
+        expect(piece.box[2]).toBeGreaterThan(0)
+        expect(piece.box[3]).toBeGreaterThan(0)
+        expect(order).toContain(id)
+        expect([-3, -2, -1, 0]).toContain(game.rotation[id])
+      }
+      expect(instructions(game, true)).not.toContain(art.pieces[0].name)
+      if (n === 20) expect(instructions(game, true)).toEqual(instructions(game, false))
+      else expect(instructions(game, true)).toContain('parlayan yuvaya')
+      expect(instructions(game, false).length).toBeGreaterThan(0)
+      expect(instructions(place(align(game, 0), 0, 0), false)).toBe('1 / ' + n + ' cam yerinde')
+    },
+  )
 })
 
 describe('Collection badges', () => {
@@ -487,5 +488,28 @@ describe('Local progress', () => {
     expect(recentArtworkIds()).toEqual([])
     expect(() => saveSound(false)).not.toThrow()
     expect(() => saveGame(makeGame(9), false)).not.toThrow()
+  })
+})
+
+describe('Persistent assistance', () => {
+  it('keeps the chosen pair through a change of selection, placement of another piece and reload', () => {
+    useMemoryStorage()
+    const active = { ...makeGame(12), guided: 0 }
+    saveGame(place(align(select(active, 1), 1), 1, 1), true)
+    const { state } = loadGame(12)
+    expect(state.guided).toBe(0)
+    expect(place(align(state, 0), 0, 0).guided).toBeUndefined()
+    saveGame({ ...state, guided: 19 }, true)
+    expect(loadGame(12).state.guided).toBeUndefined()
+  })
+
+  it('does not restart the free preview after resuming an empty board', () => {
+    useMemoryStorage()
+    saveGame({ ...makeGame(20), previewed: true, guided: 0 }, true)
+    const { state } = loadGame(20)
+    expect(state.previewed).toBe(true)
+    expect(state.guided).toBeUndefined()
+    expect(hasProgress(state)).toBe(true)
+    expect(recentArtworkIds()).toContain(bonus.id)
   })
 })
