@@ -42,7 +42,7 @@
   justify-self: end;
   margin-right: 58px;
 }
-#app #sound {
+#app #settings {
   grid-row: 1;
   grid-column: 3;
 }

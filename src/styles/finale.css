@@ -1,0 +1,117 @@
+/* The completed artwork can also be reopened from a collection.
+   Only a fresh placement should start the sweep or light the seams. */
+.won #board .shine::after,
+.won .hayat #board::before {
+  animation: none;
+}
+.won #end {
+  animation: appear 280ms ease-out both;
+}
+#skip-finale {
+  margin: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 90px;
+  min-height: 44px;
+  justify-content: center;
+  border: 1px solid #eac8845c;
+  background: linear-gradient(130deg, #fed68713, #03242866);
+  animation: appear 240ms ease-out both;
+}
+#skip-finale svg {
+  width: 17px;
+  height: 17px;
+}
+#board[data-finale] {
+  cursor: pointer;
+}
+/* Composite the glow once instead of repainting a large shadow every frame. */
+.won #board::before {
+  transition: none;
+}
+.won #board[data-finale]::before {
+  animation: halo-in 720ms ease-out backwards;
+}
+@keyframes halo-in {
+  from {
+    opacity: 0.4;
+  }
+}
+.finale-light {
+  mix-blend-mode: screen;
+}
+.finale-pulse {
+  animation: glass-wave 630ms calc(300ms + var(--ripple)) ease-in-out both;
+}
+.finale-seam {
+  stroke-dasharray: 0.24 0.76;
+  animation: trace-solder 880ms calc(700ms + var(--ripple)) ease-in-out both;
+}
+.finale-color {
+  animation: glass-wave 940ms calc(1200ms + var(--ripple)) ease-in-out both;
+}
+@keyframes glass-wave {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.36;
+  }
+}
+@keyframes trace-solder {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 0.24;
+  }
+  22%,
+  72% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -0.76;
+  }
+}
+.won #board[data-finale]:not([data-finale='low']) .shine::after {
+  animation: sun 1140ms 1800ms cubic-bezier(0.2, 0.28, 0.4, 0.88) both;
+}
+.won #board[data-finale]:not([data-finale='low']) #glint {
+  transition: none;
+  animation: sunrise 820ms 1800ms ease-in-out backwards;
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+  }
+  66% {
+    opacity: 1;
+  }
+}
+.finale-dust {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gilded-dust 410ms ease-out both;
+}
+@keyframes gilded-dust {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) rotate(-12deg) scale(0.15);
+  }
+  32% {
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(-5px) rotate(3deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-19px) rotate(14deg) scale(0.25);
+  }
+}
+
+:root[data-quality='low'] #end,
+:root[data-quality='low'] #skip-finale {
+  animation: none;
+}

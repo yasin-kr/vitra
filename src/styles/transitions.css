@@ -1,0 +1,73 @@
+/* Keep the travelling glass above adjacent panes, without moving their buttons. */
+#medallion,
+.sun-gate {
+  transform-box: border-box;
+  transform-origin: center;
+}
+.exhibit[data-flight],
+.porthole[data-flight],
+#iris[data-flight],
+.room-panes:has(.porthole[data-flight]) {
+  z-index: 4;
+}
+#board[data-flight] #medallion,
+.exhibit[data-flight] .glass-disk {
+  pointer-events: none;
+}
+.porthole[data-flight] .room-glass,
+.exhibit[data-flight] .glass-disk {
+  z-index: 1;
+}
+#board[data-flight]::before,
+#board[data-flight] .shine,
+#board[data-flight] #glint {
+  animation: settle-shadow 280ms 360ms ease-out backwards;
+}
+@keyframes settle-shadow {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A single warm reflection when the pane meets its brass surround. */
+#board[data-flight]::after,
+.porthole[data-flight]::after,
+#iris[data-flight]::after {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 22px #ffe39088,
+    0 0 34px #ffbe4a85;
+  background: linear-gradient(
+    122deg,
+    transparent 24%,
+    #fff8c672 41%,
+    #ffce7026 54%,
+    transparent 67%
+  );
+  opacity: 0;
+  animation: settle-light var(--flight-duration, 510ms) ease-out;
+}
+#board[data-flight] {
+  --flight-duration: 700ms;
+}
+[data-flight='arrival'] {
+  --flight-duration: 1020ms;
+}
+@keyframes settle-light {
+  0%,
+  53%,
+  100% {
+    opacity: 0;
+  }
+  74% {
+    opacity: 1;
+  }
+}
+:root[data-quality='low'] :is(.exhibit, .view-print, .welcome, .porthole[data-arriving='true']) {
+  animation: none;
+}

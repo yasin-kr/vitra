@@ -1,0 +1,22 @@
+.artwork-missing {
+  position: fixed;
+  z-index: 12;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(84vw, 300px);
+  text-align: center;
+  color: var(--ivory);
+  background: #03282df5;
+  border: 1px solid #daba7a91;
+  box-shadow: 0 12px 40px #00151bad;
+  padding: 20px;
+  border-radius: 18px;
+}
+.artwork-missing button {
+  min-height: 44px;
+  margin: 8px auto 0;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}

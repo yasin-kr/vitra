@@ -1,0 +1,129 @@
+/* The wash sits on the walls, behind the glass and type. */
+:root[data-time='morning'] {
+  --sky-source: 8% 4%;
+  --sky-light: #ffd69247;
+  --sky-shadow: #52304e1a;
+  --dust-color: #ffedba;
+}
+:root[data-time='day'] {
+  --sky-source: 48% -12%;
+  --sky-light: #b5fdf630;
+  --sky-shadow: #00586610;
+  --dust-color: #fff2ce;
+}
+:root[data-time='evening'] {
+  --sky-source: 96% 30%;
+  --sky-light: #ff974a51;
+  --sky-shadow: #47162638;
+  --dust-color: #ffcd82;
+}
+:root[data-time='night'] {
+  --sky-source: 84% -5%;
+  --sky-light: #779ee04b;
+  --sky-shadow: #030e344e;
+  --dust-color: #c7e5ff;
+}
+.backdrop::before,
+.chamber::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 82% 96% at var(--sky-source), var(--sky-light), transparent 75%),
+    linear-gradient(165deg, transparent 5%, var(--sky-shadow) 92%);
+}
+:root[data-time='evening'] .rays,
+:root[data-time='night'] .rays {
+  transform: scaleX(-1);
+}
+:root[data-time='night'] .rays {
+  opacity: 0.32;
+  background: radial-gradient(ellipse 67% 100% at -6% -9%, #95b6ed8f, transparent 60%);
+}
+.room-sparks i {
+  background: var(--dust-color);
+}
+
+/* Avoid screen-size blend/filter surfaces on smaller devices. */
+:root:not([data-quality='high']) :is(.grain, .metal-texture) {
+  display: none;
+}
+:root:not([data-quality='high']) .room-sparks i {
+  box-shadow: 0 0 5px #ffbf37;
+}
+:root:not([data-quality='high']) .chamber {
+  filter: none;
+  opacity: calc(0.75 + var(--lit) * 0.25);
+}
+:root:not([data-quality='high']) .night-bloom {
+  margin-inline: 0;
+  background: radial-gradient(
+    ellipse 72% 51% at 50% 40%,
+    #ffffc3ce 4%,
+    #ffbd434b 22%,
+    transparent 73%
+  );
+  mask-image: none;
+  mix-blend-mode: normal;
+}
+:root:not([data-quality='high']) .porthole[data-lit='false'] .room-glass > :is(img, .miniature) {
+  mix-blend-mode: normal;
+  filter: grayscale(1);
+}
+:root[data-quality='low'] .rays {
+  display: none;
+}
+:root[data-quality='low'] .room-sparks i,
+:root[data-quality='low'] .pendant .glass-disk::after,
+:root[data-quality='low'] :is(.guide-line, .track.lit) {
+  animation: none;
+}
+:root[data-quality='low'] .projected {
+  opacity: 0.76;
+  mix-blend-mode: normal;
+}
+:root[data-quality='low'] .piece::before,
+:root[data-quality='low'] .piece:not(.guided) .spin,
+:root[data-quality='low'] :is(.inlay, .sun-gate, .glimmer, .pendant-rim) {
+  filter: none;
+}
+:root[data-quality='low'] :is(.piece.guided .spin, .track.lit, .track.hover, .gold-line) {
+  filter: drop-shadow(0 0 4px #ffbb36);
+}
+:root[data-quality='low'] #light-room[data-reveal='true'] :is(.sun-rays, .night-bloom) {
+  animation: none;
+}
+:root[data-paused] *,
+:root[data-paused] *::before,
+:root[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-line,
+  .track.lit,
+  .room-sparks i {
+    animation: none;
+  }
+}
+:root:has(dialog[open]) .memory-time::before {
+  animation-play-state: paused !important;
+}
+
+/* Interpolate just two wall colours when the local clock changes period. */
+@property --sky-light {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --sky-shadow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-quality='low']) :is(.chamber, .backdrop)::before {
+    transition:
+      --sky-light 2.5s ease,
+      --sky-shadow 2.5s ease;
+  }
+}
