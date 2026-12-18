@@ -6,7 +6,7 @@ import { Gallery } from './components/Gallery'
 import { useGame } from './game/useGame'
 import { useMovement } from './game/useMovement'
 import { Header } from './components/Header'
-import { Board } from './components/Board'
+import { Finale } from './components/Finale'
 import { Tray } from './components/Tray'
 import { Definitions } from './components/Glass'
 import { Atmosphere } from './components/Atmosphere'
@@ -55,7 +55,7 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, busy, won, undo, hint, n])
-  if (screen.page === 'room') return <LightRoom ui={ui} />
+  if (screen.page === 'room') return <LightRoom ui={ui} quality={ui.environment.quality} />
   if (!playing)
     return (
       <>
@@ -85,72 +85,95 @@ export function App() {
       <div id="app" className={won ? 'won' : ''}>
         <Header ui={ui} cancel={motion.cancel} />
         <main key={level.id} className={level.slug}>
-          <Board game={ui} motion={motion} />
-          <div className="controls">
-            <h1>{level.title}</h1>
-            <div
-              className={n >= 14 ? 'progress long' : 'progress'}
-              role="img"
-              aria-label={n + ' camdan ' + placed.length + ' tanesi yerleşti'}
-            >
-              {Array.from({ length: n }, (_, i) => (
-                <span
-                  key={i}
-                  className={
-                    'gem ' + (i < placed.length ? 'filled' : i === placed.length ? 'active' : '')
-                  }
-                />
-              ))}
-            </div>
-            <div className="play-area">
-              {won ? (
-                <div id="end" role="status">
-                  <h2>
-                    {
-                      {
-                        3: 'İlk üç cam yerinde',
-                        9: 'Dokuz cam da yerinde',
-                        10: 'Kanatlara ışık doldu',
-                        12: 'Ay ışığı suya düştü',
-                        14: 'Ormanda gün batıyor',
-                        16: 'Kuzey ışıkları parlıyor',
-                        18: 'Tüyler ışıldıyor',
-                        20: 'Hayat Ağacı ışıldıyor',
-                      }[n]
-                    }
-                  </h2>
-                  <p className={ui.collectionEarned ? 'collection-reward' : ''}>
-                    {ui.collectionEarned
-                      ? 'Koleksiyon tamamlandı · +2 ipucu'
-                      : 'Işığı gezdirmek için vitraya dokun.'}
-                  </p>
-                  {n === 3 ? (
-                    <button id="bigger" className="gold" onClick={() => ui.restart(9)}>
-                      9 parçayla oyna
-                    </button>
-                  ) : (
-                    <button id="room-win" className="gold" onClick={ui.goRoom}>
-                      {ui.unlocked && !ui.bonus.completed
-                        ? 'Gizli pencereyi aç'
-                        : 'Işık Odası’na git'}
-                    </button>
-                  )}
-                  <div className="end-options">
-                    {n !== 3 && (
-                      <button id="bigger" className="secondary" onClick={ui.goGallery}>
-                        Galerimde gör
-                      </button>
-                    )}
-                    <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
-                      Tekrar oyna
-                    </button>
-                  </div>
+          <Finale game={ui} motion={motion}>
+            {(skip) => (
+              <div className="controls">
+                <h1>{level.title}</h1>
+                <div
+                  className={n >= 14 ? 'progress long' : 'progress'}
+                  role="img"
+                  aria-label={n + ' camdan ' + placed.length + ' tanesi yerleşti'}
+                >
+                  {Array.from({ length: n }, (_, i) => (
+                    <span
+                      key={i}
+                      className={
+                        'gem ' +
+                        (i < placed.length ? 'filled' : i === placed.length ? 'active' : '')
+                      }
+                    />
+                  ))}
                 </div>
-              ) : (
-                <Tray game={ui} motion={motion} />
-              )}
-            </div>
-          </div>
+                <div className="play-area">
+                  {skip ? (
+                    <button
+                      id="skip-finale"
+                      type="button"
+                      aria-label="Işık gösterisini geç"
+                      className="secondary"
+                      onClick={skip}
+                    >
+                      Geç
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                      >
+                        <path d="m5 5 7 7-7 7m8-14 7 7-7 7" />
+                      </svg>
+                    </button>
+                  ) : won ? (
+                    <div id="end" role="status">
+                      <h2>
+                        {
+                          {
+                            3: 'İlk üç cam yerinde',
+                            9: 'Dokuz cam da yerinde',
+                            10: 'Kanatlara ışık doldu',
+                            12: 'Ay ışığı suya düştü',
+                            14: 'Ormanda gün batıyor',
+                            16: 'Kuzey ışıkları parlıyor',
+                            18: 'Tüyler ışıldıyor',
+                            20: 'Hayat Ağacı ışıldıyor',
+                          }[n]
+                        }
+                      </h2>
+                      <p className={ui.collectionEarned ? 'collection-reward' : ''}>
+                        {ui.collectionEarned
+                          ? 'Koleksiyon tamamlandı · +2 ipucu'
+                          : 'Işığı gezdirmek için vitraya dokun.'}
+                      </p>
+                      {n === 3 ? (
+                        <button id="bigger" className="gold" onClick={() => ui.restart(9)}>
+                          9 parçayla oyna
+                        </button>
+                      ) : (
+                        <button id="room-win" className="gold" onClick={ui.goRoom}>
+                          {ui.unlocked && !ui.bonus.completed
+                            ? 'Gizli pencereyi aç'
+                            : 'Işık Odası’na git'}
+                        </button>
+                      )}
+                      <div className="end-options">
+                        {n !== 3 && (
+                          <button id="bigger" className="secondary" onClick={ui.goGallery}>
+                            Galerimde gör
+                          </button>
+                        )}
+                        <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
+                          Tekrar oyna
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Tray game={ui} motion={motion} />
+                  )}
+                </div>
+              </div>
+            )}
+          </Finale>
         </main>
       </div>
     </>
