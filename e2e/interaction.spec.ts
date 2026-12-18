@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { levelFor } from '../src/domain/level'
 
 async function bounds(locator: Locator) {
   await expect(locator).toBeVisible()
@@ -55,7 +56,8 @@ test('Yanlış yuva ve yanlış açı parça tüketmez', async ({ page }) => {
 })
 
 test('Kenardan tutulan cam oturur, geri alınır ve yeniden yüklenir', async ({ page }) => {
-  await page.locator('#hint').click()
+  // The first tutorial highlight is free.
+  await expect(page.locator('#hint')).toHaveAttribute('data-count', '3')
   await drag(page, 0, 0, -0.17)
   await checkPlaced(page, 0)
   await page.locator('#undo').click()
@@ -66,6 +68,62 @@ test('Kenardan tutulan cam oturur, geri alınır ve yeniden yüklenir', async ({
   await page.reload()
   await checkPlaced(page, 0)
   await expect(page.locator('#p1')).toBeVisible()
+})
+
+test('İpucu camı ve yuvasını birlikte aydınlatır, haklar esere göre korunur', async ({ page }) => {
+  await page.locator('#artwork').click()
+  await page.locator('#open-koi').click()
+  const hint = page.locator('#hint')
+  const guided = page.locator('.piece.guided')
+  const target = page.locator('.track.lit')
+  await expect(hint).toHaveAttribute('data-count', '3')
+  await expect(page.locator('#recall')).toHaveCount(0)
+  await expect(guided).toHaveCount(0)
+  await expect(target).toHaveCount(0)
+
+  // The guide stays on the same glass through selection changes, reloads and rotation.
+  await page.locator('#p1').focus()
+  await hint.click()
+  const piece = levelFor(12).pieces[1]
+  await expect(guided).toHaveId('p1')
+  await expect(target).toHaveAttribute('d', piece.d)
+  await expect(page.locator('#message')).not.toContainText(piece.name)
+  await expect(page.locator('#message')).not.toContainText(/(?:bir|iki|üç|\d+) (?:kez|defa|kere)/i)
+  await expect(hint).toBeDisabled()
+  await page.keyboard.press('h')
+  await page.locator('#p0').focus()
+  await page.reload()
+  await expect(guided).toHaveId('p1')
+  await page.locator('#p1').press('Enter')
+  await page.locator('#p1').press('Enter')
+  await expect(target).toHaveAttribute('d', piece.d)
+  await expect(hint).toHaveAttribute('data-count', '2')
+  await page.locator('#s1').press('Enter')
+  await checkPlaced(page, 1)
+  await expect(guided).toHaveCount(0)
+  await expect(target).toHaveCount(0)
+
+  for (const id of [0, 2]) {
+    const tile = page.locator('#p' + id)
+    await tile.focus()
+    await page.keyboard.press('h')
+    await expect(guided).toHaveId('p' + id)
+    for (let i = 0; i <= id; i++) await tile.press('Enter')
+    await page.locator('#s' + id).press('Enter')
+    await checkPlaced(page, id)
+  }
+  await page.reload()
+  await expect(hint).toHaveAttribute('data-count', '0')
+  await expect(hint).toBeDisabled()
+  await page.keyboard.press('h')
+  await expect(guided).toHaveCount(0)
+  await expect(target).toHaveCount(0)
+  await page.locator('#guide').click()
+  await page.locator('#again').click()
+  await expect(hint).toHaveAttribute('data-count', '0')
+  await page.locator('#artwork').click()
+  await page.locator('#open-sinek').click()
+  await expect(hint).toHaveAttribute('data-count', '3')
 })
 
 test.describe('Dar ekran', () => {
