@@ -168,10 +168,10 @@
   font-weight: 500;
 }
 .home-nav {
-  width: min(100%, 462px);
+  width: min(100%, 528px);
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5%;
+  grid-template-columns: 1.13fr 1fr 1fr;
+  gap: 2.6%;
 }
 .home-nav button {
   padding: clamp(12px, 1.9svh, 25px) 4px;
@@ -191,7 +191,7 @@
   filter: drop-shadow(0 2px 3px #041918);
 }
 .home-nav span {
-  font: 500 clamp(21px, min(2.3vw, 3.48svh), 36px)/1.1 var(--serif);
+  font: 500 clamp(16px, min(1.8vw, 3.3svh), 28px)/1.1 var(--serif);
   margin: 0.18em 0 0.16em;
 }
 .home-nav small,
@@ -367,7 +367,7 @@
     display: none;
   }
   .welcome {
-    width: min(88vw, 495px);
+    width: min(92vw, 535px);
   }
   .welcome:before {
     inset: -15% -30% -25%;
@@ -396,20 +396,20 @@
   }
   .home-nav {
     width: 100%;
-    gap: 4%;
+    gap: 2%;
   }
   .home-nav button {
     padding: clamp(10px, 1.62svh, 18px) 0;
     border-radius: 18px;
   }
   .home-nav span {
-    font-size: clamp(21px, min(6.5vw, 3.4svh), 32px);
+    font-size: clamp(16px, min(4.9vw, 3.2svh), 27px);
   }
   .home-nav svg {
     width: clamp(33px, min(12vw, 5.9svh), 65px);
   }
   .home-nav small {
-    font-size: clamp(12px, 1.75svh, 16px);
+    font-size: clamp(12px, 1.65svh, 15px);
   }
 }
 @media (max-height: 800px) and (orientation: portrait) {
@@ -474,7 +474,7 @@
     width: 30px;
   }
   .home-nav span {
-    font-size: 19px;
+    font-size: clamp(14px, 2.3vw, 19px);
   }
   .home-nav small {
     font-size: 12px;
