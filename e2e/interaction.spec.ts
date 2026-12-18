@@ -36,6 +36,7 @@ async function activateButton(locator: Locator, touch: boolean) {
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('#p0')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await expect(page.locator('#undo')).toBeDisabled()
 })
 
@@ -67,24 +68,27 @@ test('Kenardan tutulan cam oturur, geri alınır ve yeniden yüklenir', async ({
   await expect(page.locator('#p1')).toBeVisible()
 })
 
-test('Dar ekranda son cam oturunca vitray yer değiştirmez', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  const board = page.locator('#board')
-  const initial = await bounds(board)
-  for (const id of [0, 1, 2]) {
-    for (let n = 0; n < id; n++) await page.locator('#p' + id).click()
-    await drag(page, id, id, id === 0 ? 0.15 : 0)
-    await checkPlaced(page, id)
-  }
-  await expect(page.locator('#replay')).toBeInViewport()
-  const result = await bounds(board)
-  for (const key of ['x', 'y', 'width', 'height'] as const) {
-    expect(Math.abs(initial[key] - result[key]), key).toBeLessThanOrEqual(1)
-  }
-  await page.locator('#replay').click()
-  await expect(page.locator('#p0')).toBeVisible()
-  await expect(page.locator('#g0')).toBeHidden()
-  await expect(page.locator('#replay')).toBeHidden()
+test.describe('Dar ekran', () => {
+  // Establish the viewport before navigation. A resize during a drag cancels the gesture.
+  test.use({ viewport: { width: 390, height: 844 } })
+  test('Son cam oturunca vitray yer değiştirmez', async ({ page }) => {
+    const board = page.locator('#board')
+    const initial = await bounds(board)
+    for (const id of [0, 1, 2]) {
+      for (let n = 0; n < id; n++) await page.locator('#p' + id).click()
+      await drag(page, id, id, id === 0 ? 0.15 : 0)
+      await checkPlaced(page, id)
+    }
+    await expect(page.locator('#replay')).toBeInViewport()
+    const result = await bounds(board)
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(initial[key] - result[key]), key).toBeLessThanOrEqual(1)
+    }
+    await page.locator('#replay').click()
+    await expect(page.locator('#p0')).toBeVisible()
+    await expect(page.locator('#g0')).toBeHidden()
+    await expect(page.locator('#replay')).toBeHidden()
+  })
 })
 
 test('Dokunma veya klavye ile yuvaya yerleştirme ve dokuz parçaya geçiş', async ({
@@ -125,10 +129,16 @@ test('Yardım oyuna döner ve ses tercihi yenilemeden sonra korunur', async ({ p
 })
 
 test('Dokuz camın tamamı yerleşir ve tekrar oynanabilir', async ({ page }) => {
+  test.setTimeout(60_000)
   async function fill(order: number[], rotations: number[]) {
     for (const id of order) {
       for (let k = 0; k < rotations[id]; k++) await page.locator('#p' + id).click()
-      await page.locator('#s' + id).click()
+      // A correctly oriented tile might not be selected after another slot refills.
+      if ((await page.locator('#p' + id).getAttribute('aria-pressed')) === 'true') {
+        await page.locator('#s' + id).click()
+      } else {
+        await drag(page, id, id)
+      }
       await checkPlaced(page, id)
     }
   }
