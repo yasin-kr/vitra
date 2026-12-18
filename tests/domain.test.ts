@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   collection,
   hasCompleted,
+  hasProgress,
   isWon,
   level,
   levelFor,
@@ -9,8 +10,10 @@ import {
   makeGame,
   pieces,
   place,
+  recentArtworkIds,
   rotate,
   saveGame,
+  saveSound,
   select,
   turnsNeeded,
   type GameState,
@@ -249,6 +252,94 @@ describe('Collection badges', () => {
   })
 })
 
+describe('Resume order', () => {
+  it('distinguishes a turn or placement from selection, an untouched board and a win', () => {
+    useMemoryStorage()
+    const koi = makeGame(12)
+    expect(hasProgress(makeGame(3))).toBe(false)
+    expect(hasProgress(koi)).toBe(false)
+    expect(hasProgress(select(koi, 1))).toBe(false)
+    expect(hasProgress(rotate(koi, 1))).toBe(true)
+    expect(hasProgress(place(makeGame(3), 0, 0))).toBe(true)
+    expect(hasProgress(solve(3))).toBe(false)
+    expect(hasProgress(solve(12))).toBe(false)
+  })
+
+  it('continues the full butterfly after the tutorial and recognises a later replay', () => {
+    useMemoryStorage()
+    saveGame(solve(3), true)
+    expect(recentArtworkIds()).toEqual([])
+    saveGame(makeGame(9), true)
+    expect(hasProgress(loadGame(3).state)).toBe(true)
+    expect(recentArtworkIds()).toEqual([level.id])
+    saveGame(solve(9), true)
+    saveGame(makeGame(9), true)
+    expect(hasProgress(loadGame(3).state)).toBe(false)
+    expect(recentArtworkIds()).toEqual([])
+    saveGame(rotate(makeGame(9), 0), true)
+    expect(hasProgress(loadGame(3).state)).toBe(true)
+    expect(recentArtworkIds()).toEqual([level.id])
+  })
+
+  it('remembers the newest unfinished board when others are opened, solved or reset', () => {
+    useMemoryStorage()
+    const koi = rotate(makeGame(12), 0)
+    const fox = rotate(makeGame(14), 1)
+    const koiId = levelFor(12).id
+    const foxId = levelFor(14).id
+    saveGame(makeGame(18), true)
+    expect(recentArtworkIds()).toEqual([])
+    saveGame(koi, true)
+    saveGame(fox, true)
+    saveGame(makeGame(16), true)
+    expect(loadGame().state.n).toBe(16)
+    expect(recentArtworkIds()).toEqual([foxId, koiId])
+    saveGame(rotate(koi, 1), true)
+    expect(recentArtworkIds()).toEqual([koiId, foxId])
+    saveGame(solve(12), true)
+    expect(recentArtworkIds()).toEqual([foxId])
+    saveGame(makeGame(12), true)
+    expect(recentArtworkIds()).toEqual([foxId])
+    saveGame(makeGame(14), true)
+    expect(recentArtworkIds()).toEqual([])
+  })
+
+  it('preserves the last active artwork from a legacy profile on the first new save', () => {
+    const store = useMemoryStorage()
+    store.set('vitra.active.v1', levelFor(12).id)
+    store.set('vitra.koi.01.v1', JSON.stringify(rotate(makeGame(12), 1)))
+    expect(recentArtworkIds()).toEqual([levelFor(12).id])
+    saveGame(makeGame(3), true)
+    saveGame(rotate(makeGame(16), 2), false)
+    expect(recentArtworkIds()).toEqual([levelFor(16).id, levelFor(12).id])
+    expect(hasProgress(loadGame(12).state)).toBe(true)
+  })
+
+  it('filters duplicates and unknown IDs, and tolerates a damaged history', () => {
+    const store = useMemoryStorage()
+    store.set('vitra.active.v1', level.id)
+    store.set('vitra.recent.v1', JSON.stringify(['gone', 1, null, 'koi.01', 'koi.01']))
+    expect(recentArtworkIds()).toEqual(['koi.01'])
+    store.set('vitra.recent.v1', '{')
+    expect(recentArtworkIds()).toEqual([level.id])
+    store.set('vitra.active.v1', 'gone')
+    expect(recentArtworkIds()).toEqual([])
+  })
+
+  it('changes only the sound setting from outside the game', () => {
+    const store = useMemoryStorage()
+    saveSound(false)
+    expect([...store]).toEqual([['vitra.bahce.01.v1.sound', '0']])
+    saveGame(rotate(makeGame(18), 0), false)
+    saveGame(makeGame(3), false)
+    const before = new Map(store)
+    saveSound(true)
+    before.set('vitra.bahce.01.v1.sound', '1')
+    expect(store).toEqual(before)
+    expect(loadGame(18).audioOn).toBe(true)
+  })
+})
+
 describe('Local progress', () => {
   const modes: Mode[] = [3, ...collection.map((art) => art.mode)]
   it.each(modes)('can complete and resume %i pieces in different orders', (n) => {
@@ -350,6 +441,8 @@ describe('Local progress', () => {
     expect(loadGame()).toEqual({ state: makeGame(3), audioOn: true })
     expect(loadGame(12)).toEqual({ state: makeGame(12), audioOn: true })
     expect(hasCompleted(18)).toBe(false)
+    expect(recentArtworkIds()).toEqual([])
+    expect(() => saveSound(false)).not.toThrow()
     expect(() => saveGame(makeGame(9), false)).not.toThrow()
   })
 })
