@@ -176,7 +176,9 @@ test('Dokunma veya klavye ile yuvaya yerleştirme ve dokuz parçaya geçiş', as
 test('Yardım oyuna döner ve ses tercihi yenilemeden sonra korunur', async ({ page }) => {
   const sound = page.locator('#sound')
   const wasOn = (await sound.getAttribute('aria-pressed')) === 'true'
+  await page.locator('#settings').click()
   await sound.click()
+  await page.locator('#close-settings').click()
   await expect(sound).toHaveAttribute('aria-pressed', String(!wasOn))
   await page.reload()
   await expect(sound).toHaveAttribute('aria-pressed', String(!wasOn))

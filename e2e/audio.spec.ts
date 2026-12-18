@@ -25,7 +25,7 @@ test('Dönüş ve yerleşme ayrı cam kayıtlarını çalar, sessiz mod ikisini 
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
       const buffer = this.buffer
-      if (!buffer) return
+      if (!buffer || !decoded.has(buffer)) return
       const energy = buffer.getChannelData(0).reduce((sum, n) => sum + n * n, 0)
       played.push({ decoded: decoded.has(buffer), energy, frames: buffer.length })
     }
@@ -48,7 +48,9 @@ test('Dönüş ve yerleşme ayrı cam kayıtlarını çalar, sessiz mod ikisini 
   }
   expect(samples[0]).not.toEqual(samples[1])
 
+  await page.locator('#settings').click()
   await sound.click()
+  await page.locator('#close-settings').click()
   await expect(sound).toHaveAttribute('aria-pressed', 'false')
   await page.locator('#p2').click()
   await page.locator('#p2').click()

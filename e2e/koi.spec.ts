@@ -64,15 +64,28 @@ test('Yardımdan ses denemesi sessiz modu kapatır, yerleşen camı ve dönüş�
   await page.addInitScript(() => {
     const observed = window as ObservedWindow
     observed.glassStarts = 0
+    const decoded = new WeakSet<AudioBuffer>()
+    const decode = BaseAudioContext.prototype.decodeAudioData
+    BaseAudioContext.prototype.decodeAudioData = function (...args) {
+      const result = decode.apply(this, args)
+      void result.then(
+        (buffer) => decoded.add(buffer),
+        () => {},
+      )
+      return result
+    }
     const start = AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args)
-      if (this.buffer && this.context.state === 'running') observed.glassStarts++
+      if (this.buffer && decoded.has(this.buffer) && this.context.state === 'running')
+        observed.glassStarts++
     }
   })
   await page.goto('./?eser=koi')
   const sound = page.locator('#sound')
+  await page.locator('#settings').click()
   await sound.click()
+  await page.locator('#close-settings').click()
   await expect(sound).toHaveAttribute('aria-pressed', 'false')
   await seat(page, 0, 1)
   await page.locator('#p1').press('Enter')

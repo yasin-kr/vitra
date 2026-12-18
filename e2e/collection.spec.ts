@@ -51,7 +51,9 @@ test('Altı eser serbestçe açılır ve son vitray koleksiyon yenilenince devam
   await expect(gallery.locator('h1')).toContainText('Işığın İzinde')
   await expect(gallery.locator('[id^="open-"]')).toHaveCount(6)
   await expect(page.locator('#collection-progress')).toContainText(/0\s*\/\s*6/)
+  await page.locator('#settings').click()
   await page.locator('#sound').click()
+  await page.locator('#close-settings').click()
 
   for (const mode of [3, 12, 10, 14, 16, 18] as const) {
     const { slug, title } = levelFor(mode)
