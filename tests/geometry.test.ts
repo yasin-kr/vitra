@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { collection, levelFor, makeGame, pieces } from '../src/domain'
+import { allArtworks, levelFor, makeGame, pieces } from '../src/domain'
 import { carry, destination, hitTest, middle, transform, squareSize } from '../src/game/geometry'
 describe('Dragging and seating geometry', () => {
   for (const width of [294, 375.32, 540, 751.75]) {
-    it.each(collection.map((art) => art.mode))(
+    it.each(allArtworks.map((art) => art.mode))(
       'keeps the grabbed point anchored on ' + width + 'px boards with %i pieces',
       (n) => {
         const artwork = levelFor(n)

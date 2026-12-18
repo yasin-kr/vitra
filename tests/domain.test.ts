@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  allArtworks,
+  bonus,
   collection,
   hasCompleted,
   hasProgress,
@@ -180,7 +182,16 @@ describe('Artwork collection', () => {
     expect(levelFor(3)).toBe(collection[0])
   })
 
-  it.each(collection)('provides a complete deck and a named hint for $slug', (art) => {
+  it('separates the bonus from the six windows that unlock it', () => {
+    expect(bonus).toMatchObject({ id: 'hayat.01', slug: 'hayat', mode: 20, title: 'Hayat Ağacı' })
+    expect(levelFor(20)).toBe(bonus)
+    expect(collection).not.toContain(bonus)
+    expect(allArtworks).toEqual([...collection, bonus])
+    expect(new Set(allArtworks.map((art) => art.id)).size).toBe(7)
+    expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(7)
+  })
+
+  it.each(allArtworks)('provides a complete deck and a named hint for $slug', (art) => {
     const n = art.mode
     const game = makeGame(n)
     const order = [...game.slots, ...game.remaining]
@@ -216,14 +227,14 @@ describe('Collection badges', () => {
     expect(hasCompleted(9)).toBe(true)
   })
 
-  it.each(collection)(
+  it.each(allArtworks)(
     'keeps the $slug badge after replay without marking other works',
     ({ mode }) => {
       useMemoryStorage()
       saveGame(solve(mode), false)
       saveGame(makeGame(mode), false)
       expect(loadGame()).toEqual({ state: makeGame(mode), audioOn: false })
-      expect(collection.filter((art) => hasCompleted(art.mode)).map((art) => art.mode)).toEqual([
+      expect(allArtworks.filter((art) => hasCompleted(art.mode)).map((art) => art.mode)).toEqual([
         mode,
       ])
     },
@@ -253,6 +264,23 @@ describe('Collection badges', () => {
 })
 
 describe('Resume order', () => {
+  it('resumes the bonus separately and retains all six window badges after a replay', () => {
+    useMemoryStorage()
+    for (const { mode } of collection) saveGame(solve(mode), true)
+    expect(hasCompleted(20)).toBe(false)
+    const owl = rotate(makeGame(16), 1)
+    saveGame(owl, true)
+    const tree = place(align(makeGame(20), 0), 0, 0)
+    saveGame(tree, true)
+    expect(recentArtworkIds()).toEqual([bonus.id, levelFor(16).id])
+    expect(loadGame().state).toEqual(tree)
+    expect(loadGame(16).state).toEqual(owl)
+    saveGame(solve(20), true)
+    expect(recentArtworkIds()).toEqual([levelFor(16).id])
+    expect(hasCompleted(20)).toBe(true)
+    expect(collection.filter(({ mode }) => hasCompleted(mode))).toHaveLength(6)
+  })
+
   it('distinguishes a turn or placement from selection, an untouched board and a win', () => {
     useMemoryStorage()
     const koi = makeGame(12)
@@ -341,7 +369,7 @@ describe('Resume order', () => {
 })
 
 describe('Local progress', () => {
-  const modes: Mode[] = [3, ...collection.map((art) => art.mode)]
+  const modes: Mode[] = [3, ...allArtworks.map((art) => art.mode)]
   it.each(modes)('can complete and resume %i pieces in different orders', (n) => {
     useMemoryStorage()
     for (let seed = 0; seed < 12; seed++) {
@@ -365,14 +393,29 @@ describe('Local progress', () => {
 
   it('preserves one independent save for every artwork and a shared sound setting', () => {
     useMemoryStorage()
-    const states = collection.map(({ mode }) => place(align(makeGame(mode), 0), 0, 0))
-    for (const state of states) saveGame(state, state.n !== 18)
-    expect(loadGame().state.n).toBe(18)
+    const states = allArtworks.map(({ mode }) => place(align(makeGame(mode), 0), 0, 0))
+    for (const state of states) saveGame(state, state.n !== bonus.mode)
+    expect(loadGame().state.n).toBe(bonus.mode)
     for (const state of states) {
       expect(loadGame(state.n)).toEqual({ state, audioOn: false })
       expect(hasCompleted(state.n)).toBe(false)
     }
     expect(loadGame(3).state).toEqual(states[0])
+  })
+
+  it('rejects out-of-range glass and cross-filed wins on the bonus board', () => {
+    const store = useMemoryStorage()
+    const won = solve(20)
+    for (const state of [
+      solve(18),
+      { ...won, n: 21 },
+      { ...won, placed: [...won.placed.slice(0, -1), 20] },
+      { ...won, rotation: won.rotation.slice(0, -1) },
+    ]) {
+      store.set('vitra.hayat.01.v1', JSON.stringify(state))
+      expect(hasCompleted(20)).toBe(false)
+      expect(loadGame(20).state).toEqual(makeGame(20))
+    }
   })
 
   it('restores a v1 HTML save even when the selected glass is partly turned', () => {
