@@ -20,15 +20,7 @@
   pointer-events: auto;
 }
 #album .mark {
-  grid-row: 1;
-  grid-column: 1;
-  justify-self: start;
-}
-#album .wordmark {
-  font-size: clamp(33px, 3.4vw, 50px);
-}
-#album .ornament {
-  width: 105%;
+  display: none;
 }
 #album .round {
   width: 44px;
@@ -130,7 +122,7 @@
 }
 
 /* The discs are the buttons. Their outer brass rings also show saved placements. */
-#collection {
+:is(#collection, #personal-gallery) {
   --size: clamp(132px, min(19vw, 27svh - 34px), 304px);
   width: min(100%, 1600px);
   min-height: 100svh;
@@ -180,7 +172,7 @@
   justify-content: center;
   gap: clamp(8px, 1.5vw, 28px);
 }
-#collection h1 {
+:is(#collection, #personal-gallery) h1 {
   font: 400 clamp(44px, min(5.7vw, 7.1svh), 90px)/1.12 var(--serif);
   order: 0;
   letter-spacing: -0.015em;
@@ -410,7 +402,7 @@
     width: 94vw;
     column-gap: 1vw;
   }
-  #collection {
+  :is(#collection, #personal-gallery) {
     --size: min(23vw, 27svh - 34px);
   }
 }
@@ -421,20 +413,11 @@
     padding: max(env(safe-area-inset-top), 14px) 5vw 0;
     gap: 10px;
   }
-  #album .wordmark {
-    font-size: 31px;
-  }
-  #album .ornament {
-    height: 6px;
-  }
-  #album .ornament svg {
-    width: 40px;
-  }
   #album .round {
     width: 38px;
     height: 38px;
   }
-  #collection {
+  :is(#collection, #personal-gallery) {
     --size: clamp(98px, min(37vw, 26svh - 99px), 196px);
     min-height: calc(100svh - max(14px, env(safe-area-inset-top)) - 43px);
     gap: clamp(21px, 2.6svh, 32px);
@@ -449,7 +432,7 @@
   .eyebrow {
     font-size: 10px;
   }
-  #collection h1 {
+  :is(#collection, #personal-gallery) h1 {
     font-size: clamp(36px, 10.2vw, 50px);
   }
   .filigree {
@@ -487,7 +470,7 @@
   }
 }
 @media (max-width: 700px) and (max-height: 740px) {
-  #collection {
+  :is(#collection, #personal-gallery) {
     --size: clamp(88px, min(33vw, 26svh - 96px), 134px);
     gap: 17px;
   }
@@ -497,12 +480,12 @@
   .work-title {
     font-size: 19px;
   }
-  #collection h1 {
+  :is(#collection, #personal-gallery) h1 {
     font-size: 35px;
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {
-  #collection {
+  :is(#collection, #personal-gallery) {
     --size: clamp(102px, 24svh, 144px);
     padding-top: 10px;
   }
@@ -511,14 +494,11 @@
     top: 7px;
     padding-inline: 3vw;
   }
-  #album .wordmark {
-    font-size: 27px;
-  }
   #album .round {
     width: 36px;
     height: 36px;
   }
-  #collection h1 {
+  :is(#collection, #personal-gallery) h1 {
     font-size: 33px;
   }
   .gallery-grid {
@@ -543,7 +523,7 @@
     background: linear-gradient(transparent, #00191eeb 40%);
     pointer-events: none;
   }
-  #collection {
+  :is(#collection, #personal-gallery) {
     padding-bottom: 16px;
   }
   .work-title {

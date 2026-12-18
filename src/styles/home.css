@@ -1,0 +1,471 @@
+/* The hanging glass and the menu have their own layout, independent of the playing area. */
+.backdrop.scenic {
+  background: #062b30 url(/assets/atolye.webp) center / 100% 100% no-repeat;
+}
+.scenic + .rays {
+  opacity: 0.22;
+}
+.mark:disabled {
+  opacity: 1;
+}
+#lobby {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: max(3.7svh, env(safe-area-inset-top));
+  padding-bottom: max(6.4svh, env(safe-area-inset-bottom));
+}
+#lobby header {
+  padding-inline: 7vw;
+}
+#lobby .round {
+  background: #012428cc;
+  box-shadow:
+    inset 0 0 0 1px #eac08199,
+    0 4px 15px #011417a8;
+}
+#lobby .wordmark {
+  font-size: clamp(43px, min(5.7vw, 8.6svh), 88px);
+}
+#home {
+  display: grid;
+  width: min(78vw, 132svh, 1360px);
+  grid-template-columns: 1.1fr 1fr;
+  gap: 5%;
+  justify-items: center;
+  margin: auto;
+  position: relative;
+  padding: 4svh 0;
+}
+.pendant {
+  width: min(38vw, 62svh, 640px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #f3ce86;
+  box-shadow: 0 15px 38px -18px #0007;
+}
+.pendant .glass-disk {
+  inset: 4.4%;
+  background: #082e34;
+  box-shadow:
+    0 0 0 1px #e3b76e,
+    0 0 0 3px #281804,
+    0 0 0 4px #d4994b,
+    0 12px 32px #0009,
+    0 0 74px #ffce633c;
+}
+.pendant-rim {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 3px #301c0b);
+}
+.chain {
+  position: absolute;
+  bottom: 90.3%;
+  height: 90vh;
+  width: 3px;
+  border-inline: 1px solid #d1a362c2;
+  background: repeating-linear-gradient(0deg, #fff2b3 0 1px, #583719 2px 5px);
+  box-shadow: 1px 1px 2px #140e06;
+  pointer-events: none;
+}
+.chain.first {
+  left: 24%;
+}
+.chain.second {
+  right: 24%;
+}
+.chain:after {
+  position: absolute;
+  content: '';
+  bottom: -4px;
+  left: -4px;
+  width: 7px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #f7cf85;
+  box-shadow:
+    0 -18px 0 -2px #e1b36f,
+    0 -25px 0 -3px #fff7c9;
+  background: #583719;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pendant .glass-disk:after {
+    animation: polish 12s 1s infinite ease-in-out;
+  }
+}
+@keyframes polish {
+  0% {
+    transform: translateX(-135%);
+  }
+  17%,
+  100% {
+    transform: translateX(135%);
+  }
+}
+.welcome {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  animation: float-in 0.5s ease-out;
+}
+.welcome:before {
+  content: '';
+  position: absolute;
+  inset: -28% -22%;
+  background: radial-gradient(ellipse, #00212697 15%, #00212655 45%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+.welcome .eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font-size: clamp(10px, min(1.06vw, 1.52svh), 16px);
+}
+.welcome .filigree {
+  width: min(6vw, 8svh, 98px);
+}
+#home h1 {
+  order: 0;
+  margin: 0.15em 0 0.12em;
+  font-size: clamp(32px, min(4.7vw, 7.4svh), 79px);
+  letter-spacing: -0.024em;
+  line-height: 1.08;
+  text-shadow:
+    0 3px 7px #00151999,
+    0 0 38px #ffeca725;
+}
+.home-detail {
+  font-size: clamp(14px, min(1.46vw, 2.15svh), 21px);
+  color: #d2e1da;
+  letter-spacing: 0.06em;
+}
+.home-detail .facets {
+  justify-content: center;
+  gap: 6px;
+  margin: 0.6em 0 0.7em;
+}
+.home-detail i {
+  width: 6px;
+  height: 6px;
+}
+#home #resume {
+  margin: clamp(22px, 4svh, 52px) auto clamp(30px, 5.4svh, 68px);
+  width: min(86%, 344px);
+  padding: 0.85em 0.6em;
+  font-size: clamp(16px, min(1.5vw, 2.45svh), 22px);
+  font-weight: 500;
+}
+.home-nav {
+  width: min(100%, 462px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5%;
+}
+.home-nav button {
+  padding: clamp(12px, 1.9svh, 25px) 4px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #1d5052da, #021f25e8 86%);
+  box-shadow:
+    inset 0 0 0 1px #f7ce8b8c,
+    inset 0 2px 4px #d8faff12,
+    0 6px 16px #0003;
+  transition:
+    transform 0.26s,
+    filter 0.26s;
+}
+.home-nav svg {
+  width: clamp(36px, min(4.2vw, 6.6svh), 68px);
+  color: #f1ca88;
+  filter: drop-shadow(0 2px 3px #041918);
+}
+.home-nav span {
+  font: 500 clamp(21px, min(2.3vw, 3.48svh), 36px)/1.1 var(--serif);
+  margin: 0.18em 0 0.16em;
+}
+.home-nav small,
+.album-actions small,
+.view-caption small {
+  font-size: clamp(13px, min(1.2vw, 1.75svh), 17px);
+  letter-spacing: 0.035em;
+  color: #bdd5d1;
+}
+@media (hover: hover) {
+  .home-nav button:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.22);
+  }
+  .pendant:hover .glass-disk {
+    filter: brightness(1.07);
+  }
+}
+.home-nav button:active {
+  transform: scale(0.98);
+}
+#album #back-home {
+  width: auto;
+  box-shadow: none;
+  background: none;
+  font-size: 16px;
+  min-height: 42px;
+}
+#album #back-home span {
+  display: block;
+}
+#personal-gallery {
+  justify-content: flex-start;
+}
+#personal-gallery .gallery-grid {
+  margin: auto;
+  --glow: #f6be65;
+}
+#personal-gallery .gallery-grid[data-count='1'] {
+  grid-template-columns: 1fr;
+  --size: min(53svh, 67vw, 560px);
+}
+#personal-gallery .gallery-grid[data-count='2'] {
+  grid-template-columns: 1fr 1fr;
+  --size: min(42svh, 35vw, 456px);
+  width: min(90vw, 1020px);
+}
+#personal-gallery .glass-disk {
+  outline: 1px solid #f0c481;
+  outline-offset: 4px;
+}
+#gallery-empty,
+.album-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+#gallery-empty {
+  margin: auto auto 0;
+}
+.empty-window {
+  background: radial-gradient(ellipse at 44% 70%, #2f686a, #062428);
+  width: clamp(108px, min(42vw, 24svh), 225px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #f9d087;
+  border: 1px solid #e4b27380;
+  outline: 1px solid #e4b27366;
+  outline-offset: 6px;
+  box-shadow:
+    0 0 58px #ffd88519,
+    inset 0 -15px 30px #01181cab;
+}
+.empty-window svg {
+  width: 60%;
+}
+#gallery-empty h2 {
+  font: 400 clamp(28px, min(7.4vw, 5.3svh), 60px)/1.15 var(--serif);
+  margin: 0.95em 0 0;
+}
+#gallery-empty p {
+  margin: 0.5em 0 0;
+  max-width: 83vw;
+  color: #c5d9d6;
+  font-size: clamp(16px, 2.1svh, 22px);
+}
+.album-actions {
+  gap: 10px;
+}
+#gallery-empty + .album-actions {
+  margin-bottom: auto;
+}
+#viewer {
+  padding: max(env(safe-area-inset-top), 3.8svh, 20px) 0
+    max(env(safe-area-inset-bottom), 3.2svh, 16px);
+  width: 100%;
+  min-height: 100svh;
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  background: radial-gradient(circle, #0a515880, #001319a3 68%);
+}
+#close-viewer {
+  position: absolute;
+  top: max(env(safe-area-inset-top), 2.6svh, 10px);
+  left: 5vw;
+}
+.view-print {
+  position: relative;
+  width: min(90vw, 100svh - 194px, 980px);
+  min-width: 188px;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  box-shadow:
+    0 10px 35px #000c,
+    0 0 82px #ffdf7640;
+  touch-action: none;
+  cursor: crosshair;
+  animation: float-in 0.42s ease-out;
+}
+.view-print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--lx, 32%) var(--ly, 25%), #fff5b742, transparent 36%);
+  mix-blend-mode: screen;
+  border-radius: 50%;
+}
+.view-caption {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  text-align: center;
+}
+.view-caption h1 {
+  font-size: clamp(25px, min(7.6vw, 5svh), 58px);
+  margin-bottom: 0.16em;
+}
+.view-caption svg {
+  width: 22px;
+}
+.view-caption .round:last-child svg {
+  transform: scaleX(-1);
+}
+@media (max-aspect-ratio: 10/11), (max-width: 690px) and (orientation: portrait) {
+  .backdrop.scenic {
+    background-image: url(/assets/atolye-mobile.webp);
+  }
+  #lobby {
+    padding: max(env(safe-area-inset-top), 3.2svh) 0 max(env(safe-area-inset-bottom), 5svh);
+  }
+  #lobby header {
+    padding-inline: 6vw;
+  }
+  #lobby .wordmark {
+    font-size: clamp(36px, min(12vw, 6.6svh), 72px);
+  }
+  #home {
+    display: flex;
+    width: 100%;
+    padding: 2svh 0 0;
+    gap: clamp(15px, 3svh, 41px);
+    justify-content: center;
+  }
+  .pendant {
+    width: clamp(166px, min(76vw, 41svh), 560px);
+  }
+  .chain {
+    display: none;
+  }
+  .welcome {
+    width: min(88vw, 495px);
+  }
+  .welcome:before {
+    inset: -15% -30% -25%;
+    background: radial-gradient(ellipse, #00181edd 20%, #00212686 53%, transparent 73%);
+  }
+  #home h1 {
+    font-size: clamp(33px, min(10.7vw, 5.9svh), 62px);
+  }
+  .home-detail {
+    font-size: clamp(14px, 1.95svh, 19px);
+  }
+  .home-detail .facets {
+    margin: 0.4em 0 0.6em;
+  }
+  .welcome .eyebrow {
+    font-size: clamp(10px, 1.4svh, 14px);
+  }
+  .welcome .filigree {
+    width: 14vw;
+  }
+  #home #resume {
+    margin: clamp(17px, 3svh, 39px) auto clamp(23px, 4svh, 47px);
+    width: min(81%, 318px);
+    font-size: clamp(16px, 2.21svh, 21px);
+    padding: 0.72em 0.4em;
+  }
+  .home-nav {
+    width: 100%;
+    gap: 4%;
+  }
+  .home-nav button {
+    padding: clamp(10px, 1.62svh, 18px) 0;
+    border-radius: 18px;
+  }
+  .home-nav span {
+    font-size: clamp(21px, min(6.5vw, 3.4svh), 32px);
+  }
+  .home-nav svg {
+    width: clamp(33px, min(12vw, 5.9svh), 65px);
+  }
+  .home-nav small {
+    font-size: clamp(12px, 1.75svh, 16px);
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #lobby {
+    padding-block: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-bottom));
+  }
+  #home {
+    gap: 1.7svh;
+    padding-top: 1svh;
+  }
+  .pendant {
+    width: min(69vw, 37svh);
+  }
+  #home #resume {
+    margin: 17px 0 22px;
+  }
+  .home-nav button {
+    padding-block: 9px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #lobby {
+    padding: 8px 0;
+  }
+  #lobby .wordmark {
+    font-size: 32px;
+  }
+  #home {
+    width: 87vw;
+    gap: 3%;
+    padding: 2svh 0;
+  }
+  .pendant {
+    width: min(38vw, 68svh);
+  }
+  #home h1 {
+    font-size: min(4.8vw, 8.5svh);
+  }
+  #home #resume {
+    margin: 13px 0 18px;
+    font-size: 15px;
+    padding: 6px;
+    min-width: 212px;
+    min-height: 38px;
+  }
+  .home-nav button {
+    padding: 7px 0;
+    border-radius: 14px;
+  }
+  .home-nav svg {
+    width: 30px;
+  }
+  .home-nav span {
+    font-size: 19px;
+  }
+  .home-nav small {
+    font-size: 12px;
+  }
+  .home-detail .facets {
+    display: none;
+  }
+}
