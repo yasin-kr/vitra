@@ -30,6 +30,9 @@
 #lobby .wordmark {
   font-size: clamp(43px, min(5.7vw, 8.6svh), 88px);
 }
+#lobby .ornament {
+  width: 100%;
+}
 #home {
   display: grid;
   width: min(78vw, 132svh, 1360px);
@@ -64,7 +67,7 @@
 }
 .chain {
   position: absolute;
-  bottom: 90.3%;
+  bottom: 94.9%;
   height: 90vh;
   width: 3px;
   border-inline: 1px solid #d1a362c2;
@@ -73,10 +76,10 @@
   pointer-events: none;
 }
 .chain.first {
-  left: 24%;
+  left: 34%;
 }
 .chain.second {
-  right: 24%;
+  right: 34%;
 }
 .chain:after {
   position: absolute;
@@ -342,7 +345,7 @@
     background-image: url(/assets/atolye-mobile.webp);
   }
   #lobby {
-    padding: max(env(safe-area-inset-top), 3.2svh) 0 max(env(safe-area-inset-bottom), 5svh);
+    padding: max(env(safe-area-inset-top), 2.65svh) 0 max(env(safe-area-inset-bottom), 3.5svh);
   }
   #lobby header {
     padding-inline: 6vw;
@@ -354,11 +357,11 @@
     display: flex;
     width: 100%;
     padding: 2svh 0 0;
-    gap: clamp(15px, 3svh, 41px);
+    gap: clamp(15px, 2.5svh, 41px);
     justify-content: center;
   }
   .pendant {
-    width: clamp(166px, min(76vw, 41svh), 560px);
+    width: clamp(166px, min(76vw, 37svh), 560px);
   }
   .chain {
     display: none;
@@ -409,22 +412,33 @@
     font-size: clamp(12px, 1.75svh, 16px);
   }
 }
-@media (max-height: 700px) and (orientation: portrait) {
+@media (max-height: 800px) and (orientation: portrait) {
   #lobby {
     padding-block: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-bottom));
   }
   #home {
-    gap: 1.7svh;
-    padding-top: 1svh;
+    gap: 2.2svh;
+    padding-top: 1.8svh;
   }
   .pendant {
-    width: min(69vw, 37svh);
+    width: min(71vw, 36svh);
   }
   #home #resume {
     margin: 17px 0 22px;
   }
   .home-nav button {
     padding-block: 9px;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .pendant {
+    width: clamp(136px, 100svh - 387px, 206px);
+  }
+  .home-nav button {
+    padding-block: 7px;
+  }
+  #home {
+    gap: 2svh;
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {
