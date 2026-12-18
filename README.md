@@ -27,7 +27,7 @@ npm run dev
 | src/game/useMovement.ts | Fare, kalem ve dokunma olayları, yakalama, iptal ve animasyon süresi |
 | src/game/useGame.ts | Tur, geri alma, geri bildirim ve ses olayları |
 | src/components | Vitray, camlar, tepsi, yardım ve arka plan |
-| src/audio | Sönümlü titreşimler ve sürtünmeden oluşturulan yerel sesler |
+| src/audio | Gerçek cam kayıtları, ses önbelleği ve oynatma |
 | src/styles | Görünüm, hareketler ve azaltılmış hareket tercihi |
 | tests ve e2e | Oyun mantığı ve tarayıcı etkileşimleri |
 
@@ -47,4 +47,20 @@ GitHub Pages için hedef depo `yasin-kr/vitra`. Deponun Pages ayarlarında yayı
 
 ## Varlıklar
 
-Kelebek görseli VİTRA konsept çalışmasından gelir. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir. Sesler tarayıcıda sentezlenir. Harici bir ses hizmeti veya API anahtarı gerekmez.
+Kelebek görseli VİTRA konsept çalışmasından gelir. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
+
+### Ses kayıtları
+
+VİTRA 0.2.1 sürümünde sesler gerçek cam kayıtlarından hazırlanır. Üç dönüş ve üç yerleşme sesi sırayla oynatılır. İpucu, geri alma, yanlış yuvadan dönüş ve tamamlanma için ayrı ses ayarları kullanılır. Son cam yerleştikten 240 ms sonra tamamlanma sesi girer. Dokuz mono WAV dosyası (32 kHz, 16 bit) oyunla dağıtılır. Oyuncu bir ses hizmetine bağlanmaz.
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamında paylaşılmıştır. Kısa kesitlerin ses seviyeleri dengelendi, bazı frekanslar yumuşatıldı, girişler ve çıkışlar düzenlendi. Temas seslerinin bazılarında oynatma hızı hafifçe ayarlandı.
+
+| Kaynak | Oyundaki kullanım |
+| --- | --- |
+| [JelloApocalypse · Glass Shards - Light Pressure and Foley](https://freesound.org/people/JelloApocalypse/sounds/802592/) | İnce camların sürtünmesi, geri alma ve yanlış hamle |
+| [JelloApocalypse · Glass Shards Moving](https://freesound.org/people/JelloApocalypse/sounds/802591/) | Dönüş ve parçaların teması |
+| [RutgerMuller · Glass Tapped By Fingernail](https://freesound.org/people/RutgerMuller/sounds/51038/) | İlk dokunuş, ipucu ve yerleşme |
+| [OverlookHotelRecords · Pint Glass](https://freesound.org/people/OverlookHotelRecords/sounds/784218/) | Camın ahşaba oturması |
+| [Trainscough5407 · Glass Clink](https://freesound.org/people/Trainscough5407/sounds/404477/) | Birinci ve üçüncü yerleşme |
+| [waheegle · glasses clinking](https://freesound.org/people/waheegle/sounds/738633/) | İkinci yerleşme |
+| [jhumbucker · Wine glass tinkles](https://freesound.org/people/jhumbucker/sounds/193823/) | Son camdan sonraki çınlama |
