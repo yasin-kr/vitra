@@ -1,0 +1,134 @@
+/* Keep all translations on a single node with an unchanging transform origin.
+   The nested spin can finish while the player's next gesture has already begun. */
+.carrier {
+  position: absolute;
+  width: 80%;
+  aspect-ratio: 1;
+  left: 10%;
+  top: 3.6%;
+  transform-origin: center;
+  pointer-events: none;
+  perspective: 720px;
+}
+.spin,
+.tile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-origin: center;
+}
+.spin {
+  transition: transform 480ms cubic-bezier(0.23, 0.035, 0.115, 1);
+  filter: drop-shadow(1px 7px 4px #000a);
+}
+.piece.picked .spin {
+  filter: drop-shadow(1px 7px 5px #0009) drop-shadow(0 0 5px #ffdc7866);
+}
+.piece[data-held] {
+  z-index: 12;
+  cursor: grabbing;
+}
+.piece[data-held] .carrier {
+  will-change: transform;
+}
+.piece[data-held]::before {
+  opacity: 0.06;
+}
+.piece[data-held='settling'] .spin {
+  filter: none;
+  transition:
+    filter 210ms ease,
+    transform 200ms ease-out;
+}
+.piece[data-held='moving'] .spin {
+  transition-duration: 145ms;
+}
+.beam {
+  transform-box: fill-box;
+  transform: translateX(-115%);
+  pointer-events: none;
+}
+.tile .beam {
+  animation: shine-past 535ms ease both;
+}
+.illumination {
+  isolation: isolate;
+  mix-blend-mode: screen;
+}
+.honey {
+  animation: light-inside 950ms ease-out both;
+}
+.gold-line {
+  filter: drop-shadow(0 0 7px #ffc76d) drop-shadow(0 0 16px #ee9426);
+  animation: edge-pulse 1100ms ease-out both;
+}
+.glimmer {
+  opacity: 0;
+  filter: drop-shadow(0 0 6px #ffffd9);
+  animation: sparkle 660ms 140ms ease both;
+}
+.illumination .beam {
+  animation: shine-past 940ms 35ms cubic-bezier(0.22, 0.51, 0.34, 0.97) both;
+}
+@keyframes shine-past {
+  from {
+    transform: translateX(-115%);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.82;
+  }
+  62% {
+    opacity: 0.48;
+  }
+  to {
+    transform: translateX(151%);
+    opacity: 0;
+  }
+}
+@keyframes light-inside {
+  0% {
+    opacity: 0.08;
+  }
+  16% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes edge-pulse {
+  0% {
+    opacity: 0.14;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sparkle {
+  0% {
+    transform: rotate(-22deg) scale(0.2);
+    opacity: 0;
+  }
+  36% {
+    transform: rotate(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(17deg) scale(0.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .illumination,
+  .beam {
+    display: none;
+  }
+  .piece[data-held] .carrier {
+    will-change: auto;
+  }
+}
