@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { level } from './domain'
 import { useGame } from './game/useGame'
 import { useMovement } from './game/useMovement'
 import { Header } from './components/Header'
@@ -13,7 +12,16 @@ export function App() {
     motion = useMovement(ui)
   const { n, placed } = ui.game
   const { busy } = motion
-  const { undo, hint, won } = ui
+  const { undo, hint, won, level } = ui
+  const koi = n === 12
+  const destination = koi ? 'Kelebek Bahçesi' : 'Ay Işığında Koi'
+  const switchArtwork = () => {
+    motion.cancel()
+    ui.switchArtwork()
+  }
+  useEffect(() => {
+    document.title = 'VİTRA · ' + level.title
+  }, [level.title])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (busy || won || e.altKey || document.querySelector('dialog[open]')) return
@@ -28,13 +36,34 @@ export function App() {
   return (
     <>
       <Atmosphere />
-      <Definitions />
+      <Definitions key={level.id} mode={n} />
       <div id="app" className={won ? 'won' : ''}>
         <Header ui={ui} cancel={motion.cancel} />
-        <main>
+        <main key={level.id} className={koi ? 'koi' : undefined}>
           <Board game={ui} motion={motion} />
           <div className="controls">
-            <h1>{level.title}</h1>
+            <h1>
+              {level.title}
+              <button
+                id="artwork"
+                className="change-art"
+                aria-label={destination + ' vitrayına geç'}
+                title={destination + (koi ? '' : ' · 12 parça')}
+                disabled={busy}
+                onClick={switchArtwork}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m9 5 7 7-7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </h1>
             <div
               className="progress"
               role="img"
@@ -52,10 +81,20 @@ export function App() {
             <div className="play-area">
               {won ? (
                 <div id="end" role="status">
-                  <h2>{n === 3 ? 'İlk eserin hazır' : 'Dokuz cam da yerinde'}</h2>
-                  <p>Işığı gezdirmek için kelebeğe dokun.</p>
-                  <button id="bigger" className="gold" onClick={() => ui.restart(n === 3 ? 9 : 3)}>
-                    {n === 3 ? '9 parçayla oyna' : '3 parçaya dön'}
+                  <h2>
+                    {koi
+                      ? 'Ay ışığı suya düştü'
+                      : n === 3
+                        ? 'İlk eserin hazır'
+                        : 'Dokuz cam da yerinde'}
+                  </h2>
+                  <p>Işığı gezdirmek için {koi ? 'suya' : 'kelebeğe'} dokun.</p>
+                  <button
+                    id="bigger"
+                    className="gold"
+                    onClick={n === 3 ? () => ui.restart(9) : switchArtwork}
+                  >
+                    {n === 3 ? '9 parçayla oyna' : destination}
                   </button>
                   <button id="replay" className="secondary" onClick={() => ui.restart(n)}>
                     Tekrar oyna
