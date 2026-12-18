@@ -1,8 +1,21 @@
-# VİTRA · Kelebek Bahçesi ve Ay Işığında Koi
+# VİTRA · Işığın İzinde
 
-Türkçe, dokunmatik ve fare ile oynanan vitray bulmacası. [Kelebek Bahçesi](https://yasin-kr.github.io/vitra/?eser=kelebek) üç camla hareketi öğretir, ardından aynı eseri dokuz camla yeniden kurarsın. [Ay Işığında Koi](https://yasin-kr.github.io/vitra/?eser=koi) on iki parçadan oluşur. Tepsideki üç camdan birini yerleştirince sıradaki cam gelir.
+[İlk koleksiyonu aç](https://yasin-kr.github.io/vitra/)
 
-Başlığın yanındaki okla eser değiştir. İki vitrayın ilerlemesi ayrı, ses tercihi ortak kaydedilir. Ana adres en son oynadığın eseri açar. Kayıtlar aynı cihaz, tarayıcı ve alan adında kalır.
+Üyelik gerektirmeyen Türkçe vitray bulmacası. Altı eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. İpucu düğmesi ya da H tuşu yuvayı ve gereken dönüşü gösterir.
+
+| Eser | Parça sayısı |
+| --- | --- |
+| [Kelebek Bahçesi](https://yasin-kr.github.io/vitra/?eser=kelebek) | 3 parçalık eğitim, ardından 9 |
+| [Sinek Kuşu](https://yasin-kr.github.io/vitra/?eser=sinek) | 10 |
+| [Ay Işığında Koi](https://yasin-kr.github.io/vitra/?eser=koi) | 12 |
+| [Kızıl Tilki](https://yasin-kr.github.io/vitra/?eser=tilki) | 14 |
+| [Kutup Baykuşu](https://yasin-kr.github.io/vitra/?eser=baykus) | 16 |
+| [Tavus Kuşu](https://yasin-kr.github.io/vitra/?eser=tavus) | 18 |
+
+Her eserin kaydı ayrıdır. Sol üstteki ok koleksiyona döner. **Devam et** en son üzerinde çalıştığın yarım vitrayı açar. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
+
+İlerleme ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. 0.3 sürümündeki iki vitrayın kayıtları okunur.
 
 ## Geliştirme
 
@@ -22,7 +35,7 @@ npm run dev
 
 | Konum | Sorumluluk |
 | --- | --- |
-| src/domain/level.ts ve koi.ts | Eserlerin SVG koordinatları, cam sınırları, tepsi sıralaması ve başlangıç açıları |
+| src/domain/level.ts ve eser dosyaları | Eserlerin SVG koordinatları, cam sınırları, tepsi sıralaması ve başlangıç açıları |
 | src/domain/game.ts | Seçme, döndürme, yerleştirme ve tamamlama kuralları |
 | src/domain/storage.ts | Kayıtları doğrulama ve geri yükleme |
 | src/game/geometry.ts | Parmak teması, ekran ölçeği, yuva mesafesi ve konum dönüşümleri |
@@ -51,7 +64,7 @@ GitHub Pages için hedef depo `yasin-kr/vitra`. Deponun Pages ayarlarında yayı
 
 ## Varlıklar
 
-Kelebek görseli VİTRA konsept çalışmasından gelir. Koi görseli bu oyun için üretildi. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
+Kelebek görseli VİTRA konsept çalışmasından gelir. Diğer beş görsel bu oyun için üretildi. Ana ekranda WebP önizlemeleri kullanılır. Yalnızca açılan vitrayın büyük görseli yüklenir. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
 
 ### Ses kayıtları
 
