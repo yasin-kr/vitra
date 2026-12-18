@@ -1,4 +1,4 @@
-import { isMasterpiece } from '../domain'
+import { isMasterpiece, pieceCount } from '../domain'
 import type { CSSProperties } from 'react'
 import type { GameController } from '../game/useGame'
 import type { Movement } from '../game/useMovement'
@@ -34,7 +34,7 @@ export function Tray({ game: ui, motion: m }: { game: GameController; motion: Mo
         <div className="preview-note">
           <Icon name="recall" />
           <span>
-            {s.n} cam · {remaining} hatırlama hakkı
+            {pieceCount(s.n)} cam · {remaining} hatırlama hakkı
           </span>
           {phase === 'preview' && <div className="memory-time" />}
         </div>

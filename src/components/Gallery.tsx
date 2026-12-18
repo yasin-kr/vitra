@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react'
-import { type LevelSpec, type CollectionMode } from '../domain'
+import { pieceCount, type LevelSpec, type CollectionMode } from '../domain'
 import type { GameController } from '../game/useGame'
 import { artUrl, primeArtwork, rememberPreview, type PreviewSize } from '../game/artwork'
 import { Definitions } from './Glass'
@@ -20,6 +20,13 @@ const light: Record<CollectionMode, string> = {
   16: '#948af5',
   18: '#2fc7a2',
   20: '#ffcd4d',
+  110: '#ff9274',
+  113: '#c7b2ff',
+  115: '#ffbe63',
+  117: '#ee83f5',
+  119: '#36ffcd',
+  121: '#ff8329',
+  26: '#98dfff',
 }
 
 export const Miniature = memo(function Miniature({
@@ -113,7 +120,7 @@ export function Gallery({ ui }: { ui: GameController }) {
         <Leaves />
       </div>
       <div className="collection-title">
-        <div className="eyebrow">KOLEKSİYON {ui.ocean ? '02' : '01'}</div>
+        <div className="eyebrow">KOLEKSİYON {ui.sky ? '03' : ui.ocean ? '02' : '01'}</div>
         <div className="title-line">
           <Filigree />
           <h1>{ui.album.title}</h1>
@@ -133,12 +140,12 @@ export function Gallery({ ui }: { ui: GameController }) {
       <div className="gallery-grid">
         {works.map(({ art, game, started, completed, training, solved }, index) => {
           const caption = started
-            ? game.placed.length + ' / ' + game.n + ' parça'
+            ? game.placed.length + ' / ' + pieceCount(game.n) + ' parça'
             : solved && !training
               ? 'Tamamlandı'
               : training && !solved
                 ? 'Eğitim + 9 parça'
-                : art.mode + ' parça'
+                : art.pieces.length + ' parça'
           return (
             <button
               type="button"
@@ -172,7 +179,7 @@ export function Gallery({ ui }: { ui: GameController }) {
                       r="98"
                       className="inlay"
                       pathLength="100"
-                      strokeDasharray={(100 * game.placed.length) / game.n + ' 100'}
+                      strokeDasharray={(100 * game.placed.length) / pieceCount(game.n) + ' 100'}
                       transform="rotate(-90 100 100)"
                     />
                   )}

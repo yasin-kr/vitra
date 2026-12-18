@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import { atlantisNeighbours } from '../domain/atlantis'
+import { geyikNeighbours, geyikOutline, geyikStars } from '../domain/geyik'
 import { levelFor } from '../domain'
 import { revealedNeighbours } from '../domain/hayat'
 import type { GameState } from '../domain'
 import { middle, squareSize } from '../game/geometry'
+import '../styles/constellation.css'
 
 // Animate the actual glass in the board coordinate system. The three front pieces
 // finish on top of their carriers, even when the tray is beside a landscape board.
@@ -70,12 +72,97 @@ function Scatter({ game }: { game: GameState }) {
   )
 }
 
+// A single static SVG sky behind the empty panes. A bright four-point star
+// always means a real joint, never a randomly positioned piece of decoration.
+const NightSky = memo(function NightSky() {
+  return (
+    <g clipPath="url(#boardEdge)">
+      <defs>
+        <radialGradient id="night-field" cx=".4" cy=".47" r=".62">
+          <stop stopColor="#172756" />
+          <stop offset=".65" stopColor="#090f32" />
+          <stop offset="1" stopColor="#020415" />
+        </radialGradient>
+        <radialGradient id="violet-cloud">
+          <stop stopColor="#c09aff" stopOpacity=".37" />
+          <stop offset=".39" stopColor="#843cf5" stopOpacity=".35" />
+          <stop offset="1" stopColor="#44175e" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="499" cy="496" r="496" fill="url(#night-field)" />
+      <g transform="rotate(-38 499 496)" fill="url(#violet-cloud)">
+        <ellipse cx="332" cy="526" rx="465" ry="120" />
+        <ellipse cx="813" cy="431" rx="418" ry="203" />
+        <ellipse cx="694" cy="494" rx="381" ry="70" />
+      </g>
+    </g>
+  )
+})
+
+// Keeping the stars on top of the fitted glass preserves the exact position
+// of each guide until its last adjoining pane has been placed.
+export const Constellation = memo(function Constellation({
+  placed,
+  finale,
+}: {
+  placed: readonly number[]
+  finale: boolean
+}) {
+  const fitted = new Set(placed)
+  const linked = new Set(geyikNeighbours(placed))
+  return (
+    <g className="constellation" data-finale={finale} pointerEvents="none">
+      <defs>
+        <radialGradient id="join-glow">
+          <stop stopColor="white" />
+          <stop offset=".2" stopColor="white" stopOpacity=".38" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </radialGradient>
+        <g id="join-star">
+          <circle r="27" fill="url(#join-glow)" />
+          <path d="M0 -20 Q1 -2 14 0 Q1 2 0 20 Q-1 2 -14 0 Q-1 -2 0 -20Z" />
+          <circle r="3.6" fill="white" />
+        </g>
+      </defs>
+      {geyikStars.map(({ key, x, y, panes }) => {
+        if (!finale && panes.every((id) => fitted.has(id))) return null
+        return (
+          <use
+            key={key}
+            className="constellation-star"
+            x={x}
+            y={y}
+            href="#join-star"
+            data-lit={finale || panes.some((id) => linked.has(id))}
+          />
+        )
+      })}
+    </g>
+  )
+})
+
+const StarLinks = memo(function StarLinks({ placed }: { placed: readonly number[] }) {
+  return (
+    <g className="star-links" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {geyikNeighbours(placed).map((id) => {
+        const line = geyikOutline(id, placed)
+        return (
+          <g key={id} className="seam" data-piece={id}>
+            <path d={line} pathLength="1" stroke="#ffae38" strokeWidth="12" strokeOpacity=".24" />
+            <path d={line} pathLength="1" stroke="url(#rim)" strokeWidth="4.5" />
+          </g>
+        )
+      })}
+    </g>
+  )
+})
+
 export function Masterpiece({ game, scatter }: { game: GameState; scatter: boolean }) {
   const { pieces } = levelFor(game.n)
   const neighbours = game.n === 22 ? atlantisNeighbours : revealedNeighbours
   return (
     <>
-      <circle cx="499" cy="496" r="496" fill="url(#black)" />
+      {game.n === 26 ? <NightSky /> : <circle cx="499" cy="496" r="496" fill="url(#black)" />}
       <g className="tree-frame" fill="none" stroke="url(#rim)">
         <circle cx="499" cy="496" r="493" strokeWidth="9" />
         <circle cx="499" cy="496" r="483" strokeWidth="2" strokeOpacity=".76" />
@@ -83,6 +170,8 @@ export function Masterpiece({ game, scatter }: { game: GameState; scatter: boole
       </g>
       {scatter ? (
         <Scatter game={game} />
+      ) : game.n === 26 ? (
+        <StarLinks placed={game.placed} />
       ) : (
         neighbours(game.placed).map((id) => (
           <g className="seam" key={id} data-piece={id} fill="none" strokeLinejoin="round">

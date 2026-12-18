@@ -6,7 +6,7 @@ import { primeRoom } from '../game/artwork'
 
 function AlbumCover({ ui, name }: { ui: GameController; name: Album }) {
   const { title, lit, unlocked, works } = ui.catalog[name]
-  const sea = name === 'ocean'
+  const room = name !== 'garden'
   return (
     <section className={'album-cover ' + name} aria-label={title}>
       <button
@@ -17,7 +17,7 @@ function AlbumCover({ ui, name }: { ui: GameController; name: Album }) {
         onClick={() => ui.openCollection(name)}
       >
         <span className="cover-title">{title}</span>
-        {!sea && unlocked ? (
+        {!room && unlocked ? (
           <span className="cover-status">
             <Icon name="tick" /> Tamamlandı
           </span>
@@ -32,13 +32,13 @@ function AlbumCover({ ui, name }: { ui: GameController; name: Album }) {
           </span>
         )}
       </button>
-      {sea && (
+      {room && (
         <button
           className="catalog-room"
-          id="catalog-room-ocean"
+          id={'catalog-room-' + name}
           type="button"
-          onPointerDown={() => primeRoom(true)}
-          aria-label="Okyanusun Kalbi Işık Odası"
+          onPointerDown={() => primeRoom(name === 'ocean', name === 'sky')}
+          aria-label={title + ' Işık Odası'}
           onClick={() => ui.catalogRoom(name)}
         >
           Işık Odası
@@ -77,16 +77,7 @@ export function Collections({ ui }: { ui: GameController }) {
         </div>
         <AlbumCover ui={ui} name="garden" />
         <AlbumCover ui={ui} name="ocean" />
-        <section className="album-cover sky" aria-label="Gökyüzü Atlası, yakında">
-          <h2 className="cover-title">Gökyüzü Atlası</h2>
-          <div className="cover-status">
-            <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="10" width="14" height="12" rx="1.6" />
-              <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v3" />
-            </svg>
-            Yakında
-          </div>
-        </section>
+        <AlbumCover ui={ui} name="sky" />
       </div>
     </main>
   )

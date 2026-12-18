@@ -1,10 +1,10 @@
-import { isMasterpiece } from '../domain'
+import { isMasterpiece, pieceCount } from '../domain'
 import type { CSSProperties, PointerEvent } from 'react'
 import type { LevelSpec } from '../domain'
 import type { GameController } from '../game/useGame'
 import type { Movement } from '../game/useMovement'
 import { distance, middle } from '../game/geometry'
-import { Masterpiece } from './Masterpiece'
+import { Constellation, Masterpiece } from './Masterpiece'
 import { Seating } from './Glass'
 
 type Props = { game: GameController; motion: Movement; skipFinale?: () => void }
@@ -18,7 +18,8 @@ export function Board({ game: ui, motion: m, skipFinale }: Props) {
   const sockets = phase === 'play'
   const percent = (x: number) => (x * 100) / level.viewBox[2] + '%'
   const { near, board, socket } = m
-  const empty = pieces.slice(0, s.n).filter((p) => !s.placed.includes(p.id))
+  const count = pieceCount(s.n)
+  const empty = pieces.slice(0, count).filter((p) => !s.placed.includes(p.id))
   function illuminate(e: PointerEvent<HTMLDivElement>) {
     if (!won) return
     const b = e.currentTarget.getBoundingClientRect()
@@ -80,10 +81,13 @@ export function Board({ game: ui, motion: m, skipFinale }: Props) {
         {skipFinale && last !== null && ui.environment.quality !== 'low' && (
           <Contours
             level={level}
-            count={s.n}
+            count={count}
             last={last}
             full={ui.environment.quality === 'high'}
           />
+        )}
+        {s.n === 26 && (sockets || skipFinale) && (
+          <Constellation placed={s.placed} finale={!!skipFinale} />
         )}
       </svg>
       {sockets &&

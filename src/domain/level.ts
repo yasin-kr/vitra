@@ -1,3 +1,5 @@
+import { skyPieces } from './sky'
+import { geyikPieces } from './geyik'
 import { oceanPieces } from './ocean'
 import { atlantisPieces } from './atlantis'
 import { baykusPieces } from './baykus'
@@ -7,7 +9,28 @@ import { sinekPieces } from './sinek'
 import { tavusPieces } from './tavus'
 import { tilkiPieces } from './tilki'
 
-export type CollectionMode = 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 22
+export type CollectionMode =
+  | 8
+  | 9
+  | 10
+  | 11
+  | 12
+  | 13
+  | 14
+  | 15
+  | 16
+  | 17
+  | 18
+  | 19
+  | 20
+  | 22
+  | 26
+  | 110
+  | 113
+  | 115
+  | 117
+  | 119
+  | 121
 export type Mode = 3 | CollectionMode
 
 type Box = readonly [x: number, y: number, width: number, height: number]
@@ -32,7 +55,7 @@ type ModeSpec = {
 export type LevelSpec = {
   id: string
   slug: string
-  /** The full puzzle size, including when the butterfly tutorial is open. */
+  /** Stable save identifier. Multiple artworks can have the same number of pieces. */
   mode: CollectionMode
   title: string
   viewBox: Box
@@ -161,6 +184,37 @@ function artwork(
 }
 
 const byMode: Record<CollectionMode, LevelSpec> = {
+  110: artwork(110, 'balon', 'Bulutların Ötesinde', skyPieces.balon, {
+    deck: [0, 1, 2, 6, 4, 9, 3, 5, 7, 8],
+    rotation: [-1, -2, 0, -1, -3, -2, -1, -2, 0, -1],
+  }),
+  113: artwork(113, 'hilal', 'Ayın Kucağında', skyPieces.hilal, {
+    deck: [0, 1, 2, 7, 12, 8, 5, 10, 6, 9, 11, 4, 3],
+    rotation: [-1, -3, -2, 0, -2, -3, -2, -1, -3, -1, -2, 0, -2],
+  }),
+  115: artwork(115, 'saturn', 'Satürn’ün Halkaları', skyPieces.saturn, {
+    deck: [0, 1, 2, 9, 4, 7, 13, 8, 11, 10, 5, 12, 6, 14, 3],
+    rotation: [-2, -1, -3, -1, 0, -3, -2, -1, -3, -1, -2, -3, -2, -1, -2],
+  }),
+  117: artwork(117, 'meteor', 'Yıldız Yağmuru', skyPieces.meteor, {
+    deck: [0, 1, 2, 12, 4, 10, 8, 16, 3, 6, 9, 15, 7, 14, 13, 5, 11],
+    rotation: [-1, -2, -3, -2, -1, -2, -3, -1, -2, -3, -1, -2, -1, -2, -1, -3, 0],
+  }),
+  119: artwork(119, 'kuzey', 'Kuzey Işıkları', skyPieces.kuzey, {
+    deck: [0, 1, 2, 14, 6, 8, 3, 18, 12, 9, 7, 4, 5, 13, 17, 16, 15, 11, 10],
+    rotation: [-2, -1, -3, -3, -1, -2, -1, -3, -1, -2, -3, -1, -2, -3, -2, -1, -2, -1, -3],
+  }),
+  121: artwork(121, 'tutulma', 'Güneş Tutulması', skyPieces.tutulma, {
+    deck: [0, 1, 2, 16, 6, 12, 3, 19, 17, 5, 15, 11, 8, 10, 4, 18, 14, 9, 13, 7, 20],
+    rotation: [-3, -1, -2, -2, -3, -1, -3, -1, -2, -1, -2, -3, -2, -1, -3, -1, -2, -3, -2, -3, -1],
+  }),
+  26: artwork(26, 'geyik', 'Kozmik Geyik', geyikPieces, {
+    deck: Array.from({ length: 26 }, (_, i) => i),
+    rotation: [
+      -1, -3, -2, -3, -2, -1, -2, -3, -2, -1, -3, -2, -1, -2, -3, -1, -2, -1, -3, -1, -2, -3, -1,
+      -2, -1, -3,
+    ],
+  }),
   8: artwork(8, 'denizanasi', 'Denizanası', oceanPieces.denizanasi, {
     deck: [0, 1, 2, 6, 4, 7, 3, 5],
     rotation: [-1, -2, 0, -1, -3, -2, -1, -2],
@@ -223,6 +277,9 @@ export const collection: readonly LevelSpec[] = ([9, 10, 12, 14, 16, 18] as cons
 export const oceanCollection: readonly LevelSpec[] = ([8, 11, 13, 15, 17, 19] as const).map(
   (n) => byMode[n],
 )
+export const skyCollection: readonly LevelSpec[] = ([110, 113, 115, 117, 119, 121] as const).map(
+  (n) => byMode[n],
+)
 export const albums = {
   garden: { id: 'isigin-izinde', title: 'Işığın İzinde', works: collection, bonus },
   ocean: {
@@ -231,6 +288,7 @@ export const albums = {
     works: oceanCollection,
     bonus: byMode[22],
   },
+  sky: { id: 'gokyuzu-atlasi', title: 'Gökyüzü Atlası', works: skyCollection, bonus: byMode[26] },
 } as const
 export type Album = keyof typeof albums
 export const albumKeys = Object.keys(albums) as Album[]
@@ -238,13 +296,20 @@ export const allArtworks: readonly LevelSpec[] = albumKeys.flatMap((key) => [
   ...albums[key].works,
   albums[key].bonus,
 ])
+const membership = new Map(
+  albumKeys.flatMap((key) =>
+    [...albums[key].works, albums[key].bonus].map((art) => [art.id, key] as const),
+  ),
+)
 export function albumFor(art: LevelSpec): Album {
-  return art.id === albums.ocean.bonus.id || oceanCollection.some((w) => w.id === art.id)
-    ? 'ocean'
-    : 'garden'
+  return membership.get(art.id) ?? 'garden'
+}
+// The butterfly's three-piece introduction shares a texture and save with its full board.
+export function pieceCount(mode: Mode) {
+  return mode === 3 ? 3 : byMode[mode].pieces.length
 }
 export function isMasterpiece(n: Mode) {
-  return n === 20 || n === 22
+  return n === 20 || n === 22 || n === 26
 }
 
 export function isMode(value: unknown): value is Mode {

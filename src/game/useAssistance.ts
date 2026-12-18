@@ -15,6 +15,7 @@ export function useAssistance(
   playing: boolean,
   gardenReady: boolean,
   oceanReady: boolean,
+  skyReady: boolean,
   sound: GlassAudio,
   dispatch: Dispatch<AssistanceAction>,
 ) {
@@ -32,7 +33,8 @@ export function useAssistance(
     // Also covers collections completed before the reward system existed.
     if (gardenReady) credits.awardCollection(albums.garden.id)
     if (oceanReady) credits.awardCollection(albums.ocean.id)
-  }, [gardenReady, oceanReady, credits])
+    if (skyReady) credits.awardCollection(albums.sky.id)
+  }, [gardenReady, oceanReady, skyReady, credits])
 
   useEffect(() => {
     if (!playing || stage === 'play') return

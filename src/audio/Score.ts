@@ -7,6 +7,7 @@ import {
   type Note,
   type ScoreMix,
 } from './scoreMusic'
+import { orbitReveal, skySignature } from './orbit'
 export type { ScoreMix } from './scoreMusic'
 
 // The hammer and the upper string modes decay faster than the soundboard.
@@ -19,6 +20,10 @@ const harmonics = {
   strings: [1, 0.36, 0.24, 0.13, 0.082, 0.059, 0.039, 0.025, 0.013],
   harp: [1, 0.24, 0.32, 0.028, 0.115, 0.03, 0.04],
   crystal: [1, 0.053, 0.022, 0.06, 0.004, 0.012],
+  cello: [1, 0.68, 0.52, 0.23, 0.18, 0.112, 0.054, 0.044, 0.026, 0.011],
+  celesta: [1, 0.076, 0.35, 0.013, 0.11, 0.004, 0.031],
+  flute: [1, 0.094, 0.19, 0.031, 0.043, 0.017],
+  aura: [1, 0.23, 0.11, 0.051, 0.024, 0.016],
 }
 
 function wave(ctx: AudioContext, partials: number[]) {
@@ -61,9 +66,16 @@ function fade(param: AudioParam, value: number, now: number, seconds: number) {
   param.setTargetAtTime(value, now, seconds)
 }
 
+function reflectionsFor({ sky, ocean, page, time }: ScoreMix) {
+  if (sky && time === 'night') return 0.59
+  if (sky) return page === 'room' ? 0.47 : 0.3
+  if (ocean) return page === 'room' ? 0.58 : 0.39
+  return page === 'room' ? 0.45 : page === 'game' ? 0.19 : 0.27
+}
+
 export class Score {
   private mix?: ScoreMix
-  private readonly waves
+  private readonly waves = new Map<keyof typeof harmonics, PeriodicWave>()
   private readonly music: GainNode
   private readonly ambience: GainNode
   private readonly backing: GainNode
@@ -75,6 +87,7 @@ export class Score {
   private air?: AudioBuffer
   private loop?: AudioBufferSourceNode
   private readonly sources = new Set<AudioScheduledSourceNode>()
+  private skyCue?: { bus: GainNode; voices: Set<AudioScheduledSourceNode> }
   private timer?: ReturnType<typeof setTimeout>
   private next = 0
   private step = 0
@@ -105,25 +118,20 @@ export class Score {
     this.breeze.type = 'lowpass'
     this.breeze.Q.value = -2
     this.breeze.connect(this.wind)
-    this.waves = {
-      conch: wave(ctx, harmonics.conch),
-      piano: wave(ctx, harmonics.piano),
-      hammer: wave(ctx, harmonics.hammer),
-      strings: wave(ctx, harmonics.strings),
-      crystal: wave(ctx, harmonics.crystal),
-      harp: wave(ctx, harmonics.harp),
-    }
     ctx.addEventListener('statechange', this.sync)
     globalThis.document?.addEventListener('visibilitychange', this.sync)
   }
 
   update(mix: ScoreMix) {
     if (this.disposed) return
-    if (!!mix.ocean !== !!this.mix?.ocean) {
+    if (this.mix?.sky && this.mix.page === 'room' && (!mix.sky || mix.page !== 'room')) {
+      this.stopReveal()
+    }
+    if (!!mix.ocean !== !!this.mix?.ocean || !!mix.sky !== !!this.mix?.sky) {
       // Don't wait for the next half-bar to submerge the outdoor wind.
       const now = this.ctx.currentTime
       this.breeze.frequency.cancelScheduledValues(now)
-      fade(this.breeze.frequency, mix.ocean ? 270 : 640, now, 0.34)
+      fade(this.breeze.frequency, mix.sky ? 490 : mix.ocean ? 270 : 640, now, 0.34)
       this.nextBubbles = now + 1.2
     }
     this.mix = mix
@@ -141,17 +149,13 @@ export class Score {
     const playing = this.active()
     const music = playing ? mix.music : 0
     const ambience = playing ? mix.ambience : 0
+    if (!music) this.stopReveal()
     const profile = profileFor(mix)
     const room = mix.page === 'room'
     const game = mix.page === 'game'
     fade(this.music.gain, music * (game ? 0.82 : 1), now, music ? 0.19 : 0.012)
     fade(this.ambience.gain, ambience * (game ? 0.65 : 1), now, ambience ? 0.25 : 0.012)
-    fade(
-      this.reflections.gain,
-      mix.ocean ? (room ? 0.58 : 0.39) : room ? 0.45 : game ? 0.19 : 0.27,
-      now,
-      0.74,
-    )
+    fade(this.reflections.gain, reflectionsFor(mix), now, 0.74)
     fade(this.colour.frequency, profile.brightness * (room ? 0.84 : 1), now, 1.2)
     fade(this.wind.gain, profile.breeze * (mix.ocean ? 0.084 : room ? 0.038 : 0.061), now, 1)
     if (music && !this.room.buffer) this.room.buffer = noise(this.ctx, true)
@@ -196,7 +200,14 @@ export class Score {
     if (mix.music) {
       for (const note of notesAt(arrangement, this.step)) this.play(note, at, this.backing)
     }
-    if (mix.ambience && mix.ocean) {
+    if (mix.ambience && mix.sky) {
+      // Slow pressure changes in the dome. Reuse the filtered air loop
+      // without bringing the birds or submarine swells into the observatory.
+      if (this.step % 8 === 0) {
+        const cutoff = this.step % 16 ? 320 : 690
+        fade(this.breeze.frequency, cutoff, at, 2.1)
+      }
+    } else if (mix.ambience && mix.ocean) {
       // One filtered stereo bed for both shore and reef. A changing cutoff
       // gives each swell a different crest without another loop or timer.
       if (this.step % 4 === 0) {
@@ -236,11 +247,17 @@ export class Score {
     const volume = gain(ctx, 0, stereo)
     source.connect(volume)
     this.sources.add(source)
+    const skyCue = this.skyCue?.bus === target ? this.skyCue : undefined
+    skyCue?.voices.add(source)
     source.onended = () => {
       source.disconnect()
       volume.disconnect()
       stereo.disconnect()
       this.sources.delete(source)
+      if (skyCue && skyCue.voices.delete(source) && !skyCue.voices.size) {
+        skyCue.bus.disconnect()
+        if (this.skyCue === skyCue) this.skyCue = undefined
+      }
     }
     return { source, envelope: volume.gain }
   }
@@ -300,7 +317,12 @@ export class Score {
       offset: number,
     ) => {
       const { source, envelope } = this.voice(target, pan + offset)
-      source.setPeriodicWave(this.waves[table])
+      let timbre = this.waves.get(table)
+      if (!timbre) {
+        timbre = wave(this.ctx, harmonics[table])
+        this.waves.set(table, timbre)
+      }
+      source.setPeriodicWave(timbre)
       source.frequency.value = hz * ratio
       envelope.setValueAtTime(0, start)
       if (table === 'conch') {
@@ -312,6 +334,14 @@ export class Score {
         envelope.linearRampToValueAtTime(volume * 0.8, start + 0.21)
         envelope.linearRampToValueAtTime(volume, start + length * 0.31)
         envelope.linearRampToValueAtTime(volume * 0.61, start + length * 0.64)
+        envelope.linearRampToValueAtTime(0, start + length)
+      } else if (table === 'cello' || table === 'flute' || table === 'aura') {
+        const swell = start + Math.min(table === 'aura' ? 0.48 : 0.19, length * 0.24)
+        source.detune.setValueAtTime(table === 'cello' ? -8 : -2, start)
+        source.detune.linearRampToValueAtTime(1.8, swell)
+        source.detune.linearRampToValueAtTime(-2, start + length)
+        envelope.linearRampToValueAtTime(volume, swell)
+        envelope.linearRampToValueAtTime(volume * 0.66, start + length * 0.62)
         envelope.linearRampToValueAtTime(0, start + length)
       } else if (bowed) {
         const peak = start + length * 0.33
@@ -357,6 +387,12 @@ export class Score {
     duck.cancelScheduledValues(now)
     fade(duck, 0.19, now, 0.12)
     fade(duck, 1, start + (full ? 3.3 : 1.48), 0.68)
+    if (this.mix.sky && !full) {
+      cue('crystal', skySignature[index] ?? 78, 0, 0.135, 3.2, -0.24)
+      cue('celesta', 73, 0.18, 0.086, 2.9, 0.31)
+      cue('cello', 42, 0.1, 0.071, 2.7, -0.06)
+      return
+    }
     if (ocean) {
       if (full) {
         const timing = [0, 0.24, 0.53, 0.96, 1.31, 1.72]
@@ -399,8 +435,29 @@ export class Score {
     this.flourish(false, index)
   }
 
-  reveal(ocean?: boolean) {
-    this.flourish(true, 0, ocean)
+  reveal(ocean?: boolean, sky = this.mix?.sky, reduced = false) {
+    if (!sky) return this.flourish(true, 0, ocean)
+    if (!this.active() || !this.mix?.music || this.skyCue) return
+    const now = this.ctx.currentTime
+    const start = now + 0.035
+    const backing = this.backing.gain
+    backing.cancelScheduledValues(now)
+    fade(backing, 0.12, now, reduced ? 0.08 : 0.33)
+    fade(backing, 1, start + (reduced ? 1.15 : 8.85), 0.53)
+    const bus = gain(this.ctx, 1, this.colour)
+    this.skyCue = { bus, voices: new Set() }
+    for (const note of orbitReveal(reduced)) this.play(note, start, bus)
+  }
+
+  stopReveal() {
+    const cue = this.skyCue
+    if (!cue) return
+    this.skyCue = undefined
+    const now = this.ctx.currentTime
+    fade(cue.bus.gain, 0, now, 0.012)
+    for (const source of cue.voices) source.stop(now + 0.075)
+    this.backing.gain.cancelScheduledValues(now)
+    fade(this.backing.gain, 1, now, 0.13)
   }
 
   dispose() {
@@ -411,6 +468,9 @@ export class Score {
     globalThis.document?.removeEventListener('visibilitychange', this.sync)
     for (const source of this.sources) source.stop()
     this.sources.clear()
+    this.skyCue?.bus.disconnect()
+    this.skyCue = undefined
+    this.waves.clear()
     this.loop?.stop()
     this.loop?.disconnect()
     this.room.disconnect()

@@ -8,6 +8,8 @@ export {
   bonus,
   collection,
   oceanCollection,
+  skyCollection,
+  pieceCount,
   level,
   levelFor,
   pieces,

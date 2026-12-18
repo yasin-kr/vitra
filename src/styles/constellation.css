@@ -1,0 +1,67 @@
+/* On a short landscape board the default button minimum can stretch an
+   individual clipPath over the next pane. Keep the actual cut as its hit area. */
+.geyik .socket {
+  min-width: 0;
+  min-height: 0;
+}
+#app .geyik .progress.long {
+  gap: min(1.4%, 6px);
+}
+#app .geyik .progress.long .gem {
+  width: min(2.2%, 7px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.constellation-star {
+  fill: #bfdcff;
+  opacity: 0.74;
+}
+.constellation-star[data-lit='true'] {
+  fill: #ffe293;
+  opacity: 1;
+}
+.star-links .seam {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-quality='low']) .star-links .seam path {
+    stroke-dasharray: 1 1;
+    animation: link-stars 840ms cubic-bezier(0.17, 0.56, 0.26, 1) backwards;
+  }
+  .constellation[data-finale='false'] .constellation-star[data-lit='true'] {
+    animation: light-junction 720ms ease-out;
+  }
+  .constellation[data-finale='true'] {
+    animation: starlit-crown 1750ms 640ms ease-in-out both;
+  }
+  :root[data-quality='low'] .constellation[data-finale='true'] {
+    animation-duration: 750ms;
+    animation-delay: 0ms;
+  }
+}
+@keyframes link-stars {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes light-junction {
+  0% {
+    opacity: 0.58;
+  }
+  42% {
+    fill: #fffef5;
+  }
+}
+@keyframes starlit-crown {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  33%,
+  63% {
+    opacity: 1;
+  }
+}

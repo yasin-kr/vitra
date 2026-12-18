@@ -96,10 +96,6 @@
 .album-cover.sky {
   top: 68.6%;
   height: 21.4%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 2% 0 0 6%;
 }
 .cover-link {
   display: flex;
@@ -125,7 +121,17 @@
   font-size: 6.9cqw;
 }
 .sky .cover-title {
-  font-size: 6.45cqw;
+  font-size: 6.35cqw;
+}
+.sky .cover-link {
+  padding: 0 0 11.5% 5.5%;
+}
+.sky .cover-status {
+  margin-top: 1.5cqw;
+}
+.sky .catalog-room {
+  bottom: 10%;
+  min-height: max(32px, 8.3cqw);
 }
 .ocean .cover-link {
   padding: 0 0 13.7% 5.5%;
@@ -232,16 +238,16 @@
 .backdrop.marine ~ .rays {
   opacity: 0.4;
 }
-#album.marine .spray {
+#album:is(.marine, .celestial) .spray {
   display: none;
 }
-#album.marine .title-line {
+#album:is(.marine, .celestial) .title-line {
   gap: 0.8vw;
 }
-#album.marine #collection h1 {
+#album:is(.marine, .celestial) #collection h1 {
   font-size: clamp(27px, min(8.55vw, 6.4svh), 76px);
 }
-#album.marine .work-title {
+#album:is(.marine, .celestial) .work-title {
   font-size: clamp(16px, min(4.8vw, 3svh), 30px);
 }
 #app.marine .progress.long {
@@ -261,25 +267,71 @@
   }
 }
 @media (min-width: 701px) and (max-width: 1100px) {
-  #album.marine #collection {
+  #album:is(.marine, .celestial) #collection {
     padding-top: 100px;
   }
 }
 
 @media (max-width: 700px) and (max-height: 680px) and (orientation: portrait) {
-  #album.marine #collection {
+  #album:is(.marine, .celestial) #collection {
     --size: clamp(74px, calc(29svh - 90px), 106px);
     gap: 12px;
   }
-  #album.marine .gallery-grid {
+  #album:is(.marine, .celestial) .gallery-grid {
     row-gap: 13px;
   }
-  #album.marine .work-title {
+  #album:is(.marine, .celestial) .work-title {
     font-size: clamp(15px, 4.55vw, 18px);
     margin-top: 5px;
   }
-  #album.marine .collection-footer {
+  #album:is(.marine, .celestial) .collection-footer {
     position: relative;
     bottom: 0;
+  }
+}
+
+.backdrop.celestial {
+  background:
+    linear-gradient(#050d2594, #050d25b0 46%, #050d25eb),
+    url(/assets/rasathane.webp) center 40% / cover no-repeat,
+    #050d25;
+}
+.backdrop.celestial ~ .rays {
+  opacity: 0.21;
+}
+#app.celestial main:not(.masterpiece) .progress.long {
+  gap: clamp(3px, 1.25vw, 7px);
+}
+@media (max-width: 700px) and (max-height: 620px) and (orientation: portrait) {
+  #album.celestial #collection {
+    --size: clamp(62px, calc(29svh - 94px), 86px);
+    gap: 9px;
+    padding-top: 7px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #album.celestial .gallery-grid {
+    row-gap: 10px;
+  }
+  #album.celestial .collection-footer {
+    margin-top: 0;
+  }
+  #album.celestial .collection-footer::before {
+    content: none;
+  }
+  #album.celestial #resume {
+    padding: 9px 15px;
+  }
+}
+@media (min-aspect-ratio: 7/9) {
+  .backdrop.celestial {
+    background-size:
+      100% 100%,
+      min(100vw, 100svh) auto;
+  }
+  .backdrop.celestial::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #050d25 0, transparent 32% 68%, #050d25);
   }
 }

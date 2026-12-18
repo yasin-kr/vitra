@@ -46,6 +46,7 @@ export class GlassAudio {
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>()
   private readonly previous = new Map<GlassCue, number>()
   private readonly requests = new Map<GlassCue, symbol>()
+  private cueId = 0
 
   private read(url: string) {
     const cached = this.files.get(url)
@@ -131,18 +132,33 @@ export class GlassAudio {
   }
 
   setMix(mix: ScoreMix, effects: number) {
+    if (
+      !mix.music ||
+      (this.mix?.page === 'room' && this.mix.sky && (!mix.sky || mix.page !== 'room'))
+    ) {
+      this.cueId++
+    }
     this.mix = mix
     this.effects = effects
     this.applyMix()
   }
 
-  private cue(index?: number, ocean = this.mix?.ocean) {
+  private cue(index?: number, ocean = this.mix?.ocean, sky = this.mix?.sky, reduced = false) {
     if (!this.enabled || document.hidden || !this.mix?.music) return
     this.unlock()
     const ctx = this.context
+    const cue = ++this.cueId
+    const at = performance.now()
     const start = () => {
-      if (ctx !== this.context || !this.enabled || document.hidden) return
-      if (index === undefined) this.score?.reveal(ocean)
+      if (
+        cue !== this.cueId ||
+        ctx !== this.context ||
+        !this.enabled ||
+        document.hidden ||
+        performance.now() - at > 900
+      )
+        return
+      if (index === undefined) this.score?.reveal(ocean, sky, reduced)
       else this.score?.finish(index)
     }
     if (ctx?.state === 'running') start()
@@ -150,11 +166,19 @@ export class GlassAudio {
   }
 
   // A room can be opened before its scene mix has reached the audio context.
-  reveal(ocean?: boolean) {
-    this.cue(undefined, ocean)
+  reveal(
+    ocean?: boolean,
+    sky?: boolean,
+    reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  ) {
+    this.cue(undefined, ocean, sky, reduced)
+  }
+  stopReveal() {
+    this.cueId++
+    this.score?.stopReveal()
   }
   finish(slug: string) {
-    this.cue(windowIndex(slug, this.mix?.ocean))
+    this.cue(windowIndex(slug, this.mix?.ocean, this.mix?.sky))
   }
 
   testSound(): void {
@@ -283,6 +307,7 @@ export class GlassAudio {
 
   private silence(): void {
     this.requests.clear()
+    this.stopReveal()
     for (const voice of this.voices) this.stop(voice)
     this.applySession(false)
   }

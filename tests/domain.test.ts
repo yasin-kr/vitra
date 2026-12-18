@@ -4,6 +4,8 @@ import {
   bonus,
   collection,
   oceanCollection,
+  skyCollection,
+  pieceCount,
   isMasterpiece,
   hasCompleted,
   hasProgress,
@@ -33,7 +35,7 @@ function align(state: GameState, id: number): GameState {
 
 function solve(n: Mode) {
   let state = makeGame(n)
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < pieceCount(n); i++) {
     const id = state.selected
     if (id === null) throw new Error('No glass left before completion')
     state = place(align(state, id), id, id)
@@ -68,7 +70,7 @@ describe('Butterfly level', () => {
     for (const n of [3, 9] as const) {
       const { deck, rotation } = level.modes[n]
       expect([...deck].sort()).toEqual(pieces.slice(0, n).map((p) => p.id))
-      expect(rotation).toHaveLength(n)
+      expect(rotation).toHaveLength(pieceCount(n))
     }
   })
 
@@ -184,9 +186,16 @@ describe('Artwork collection', () => {
     expect(bonus).toMatchObject({ id: 'hayat.01', slug: 'hayat', mode: 20, title: 'Hayat Ağacı' })
     expect(levelFor(20)).toBe(bonus)
     expect(collection).not.toContain(bonus)
-    expect(allArtworks).toEqual([...collection, bonus, ...oceanCollection, levelFor(22)])
-    expect(new Set(allArtworks.map((art) => art.id)).size).toBe(14)
-    expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(14)
+    expect(allArtworks).toEqual([
+      ...collection,
+      bonus,
+      ...oceanCollection,
+      levelFor(22),
+      ...skyCollection,
+      levelFor(26),
+    ])
+    expect(new Set(allArtworks.map((art) => art.id)).size).toBe(21)
+    expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(21)
   })
 
   it.each(allArtworks)(
@@ -196,9 +205,9 @@ describe('Artwork collection', () => {
       const game = makeGame(n)
       const order = [...game.slots, ...game.remaining]
       expect(levelFor(n)).toBe(art)
-      expect(art.pieces).toHaveLength(n)
-      expect(order).toHaveLength(n)
-      expect(game.rotation).toHaveLength(n)
+      expect(art.pieces).toHaveLength(pieceCount(n))
+      expect(order).toHaveLength(pieceCount(n))
+      expect(game.rotation).toHaveLength(pieceCount(n))
       if (n !== 9) expect(game.slots).toEqual([0, 1, 2])
       if (n !== 9 && n !== 12) expect(art.viewBox).toEqual([0, 0, 1000, 1000])
       for (const [id, piece] of art.pieces.entries()) {
@@ -213,7 +222,9 @@ describe('Artwork collection', () => {
       if (isMasterpiece(n)) expect(instructions(game, true)).toEqual(instructions(game, false))
       else expect(instructions(game, true)).toContain('parlayan yuvaya')
       expect(instructions(game, false).length).toBeGreaterThan(0)
-      expect(instructions(place(align(game, 0), 0, 0), false)).toBe('1 / ' + n + ' cam yerinde')
+      expect(instructions(place(align(game, 0), 0, 0), false)).toBe(
+        '1 / ' + pieceCount(n) + ' cam yerinde',
+      )
     },
   )
 })
@@ -373,11 +384,11 @@ describe('Resume order', () => {
 
 describe('Local progress', () => {
   const modes: Mode[] = [3, ...allArtworks.map((art) => art.mode)]
-  it.each(modes)('can complete and resume %i pieces in different orders', (n) => {
+  it.each(modes)('can complete and resume mode %i in different orders', (n) => {
     useMemoryStorage()
     for (let seed = 0; seed < 12; seed++) {
       let state = makeGame(n)
-      for (let step = 0; step < n; step++) {
+      for (let step = 0; step < pieceCount(n); step++) {
         const ids = state.slots.filter((id): id is number => id !== null)
         const id = ids[(seed + step * 2) % ids.length]!
         expect(isWon(state)).toBe(false)
@@ -397,13 +408,30 @@ describe('Local progress', () => {
   it('preserves one independent save for every artwork and a shared sound setting', () => {
     useMemoryStorage()
     const states = allArtworks.map(({ mode }) => place(align(makeGame(mode), 0), 0, 0))
-    for (const state of states) saveGame(state, state.n !== 22)
-    expect(loadGame().state.n).toBe(22)
+    for (const state of states) saveGame(state, state.n !== 26)
+    expect(loadGame().state.n).toBe(26)
     for (const state of states) {
       expect(loadGame(state.n)).toEqual({ state, audioOn: false })
       expect(hasCompleted(state.n)).toBe(false)
     }
     expect(loadGame(3).state).toEqual(states[0])
+  })
+
+  it('keeps sky modes separate from older artworks with the same glass count', () => {
+    const store = useMemoryStorage()
+    expect(skyCollection.map(({ mode }) => pieceCount(mode))).toEqual([10, 13, 15, 17, 19, 21])
+    for (const art of skyCollection) {
+      const old = [...collection, ...oceanCollection].find(
+        (a) => a.pieces.length === art.pieces.length,
+      )
+      if (!old) continue
+      expect(art.mode).not.toBe(old.mode)
+      store.set('vitra.' + old.id + '.v1', JSON.stringify(solve(art.mode)))
+      store.set('vitra.' + art.id + '.v1', JSON.stringify(solve(old.mode)))
+      expect(hasCompleted(old.mode)).toBe(false)
+      expect(hasCompleted(art.mode)).toBe(false)
+      expect(loadGame(art.mode).state).toEqual(makeGame(art.mode))
+    }
   })
 
   it('rejects out-of-range glass and cross-filed wins on the bonus board', () => {

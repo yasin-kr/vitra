@@ -7,6 +7,8 @@ import { GlassAudio } from '../audio/GlassAudio'
 import {
   allArtworks,
   albums,
+  albumKeys,
+  pieceCount,
   albumFor,
   isMasterpiece,
   type Album,
@@ -139,6 +141,7 @@ export function useGame() {
   const [screen, setScreen] = useState(() =>
     accessibleScreen(readScreen(), (id) => album.get(id)!.completed),
   )
+  const [skyReveal, setSkyReveal] = useState(false)
   const [roomArrival, setRoomArrival] = useState<string>()
   useEffect(() => {
     // A locked bonus URL opens the room instead, including on reload and browser back.
@@ -187,8 +190,8 @@ export function useGame() {
       lit: works.filter((w) => w.completed).length,
     }
   }
-  const catalog = { garden: describe('garden'), ocean: describe('ocean') }
-  const available = [...catalog.garden.available, ...catalog.ocean.available]
+  const catalog = { garden: describe('garden'), ocean: describe('ocean'), sky: describe('sky') }
+  const available = albumKeys.flatMap((k) => catalog[k].available)
   const finished = available.filter((w) => w.completed)
   function resume(list: typeof available) {
     return (
@@ -200,15 +203,13 @@ export function useGame() {
   const lastAlbum = albumFor(level)
   const suggested = continuing
     ? albumFor(continuing.art)
-    : catalog[lastAlbum].bonus.completed &&
-        !catalog[lastAlbum === 'garden' ? 'ocean' : 'garden'].bonus.completed
-      ? lastAlbum === 'garden'
-        ? 'ocean'
-        : 'garden'
+    : catalog[lastAlbum].bonus.completed
+      ? (albumKeys.find((k) => !catalog[k].bonus.completed) ?? lastAlbum)
       : lastAlbum
   const key = 'art' in screen ? albumFor(screen.art) : (screen.album ?? suggested)
   const active = catalog[key]
   const ocean = key === 'ocean'
+  const sky = key === 'sky'
   const { works, bonus, unlocked } = active
   const featured = resume(active.available) ?? works.find((w) => !w.completed)
   const assistance = useAssistance(
@@ -217,24 +218,27 @@ export function useGame() {
     playing,
     catalog.garden.unlocked,
     catalog.ocean.unlocked,
+    catalog.sky.unlocked,
     sound,
     dispatch,
   )
   const environment = useEnvironment()
   const [mix, adjustMix] = useState(readMix)
   const { time } = environment
-  const progress = playing ? game.placed.length / game.n : 0
+  const progress = playing ? game.placed.length / pieceCount(game.n) : 0
   const masterpiece = playing && isMasterpiece(game.n)
   useNextArtwork(
     playing && game.n !== 3 && !masterpiece && progress >= 0.75
       ? (works.find((w) => w.art.id !== level.id && !w.completed)?.art.slug ??
-          (!bonus.completed ? bonus.art.slug : undefined))
+          (unlocked && !bonus.completed ? bonus.art.slug : undefined))
       : undefined,
   )
-  useRoomPreview(playing && game.n !== 3 && isWon(game), ocean)
+  useRoomPreview(playing && game.n !== 3 && isWon(game), ocean, sky)
   const page = screen.page
-  const oceanMix =
-    ocean && (page === 'room' || page === 'game' || page === 'viewer' || page === 'collection')
+  const themed = page === 'room' || page === 'game' || page === 'viewer' || page === 'collection'
+  const oceanMix = ocean && themed
+  const skyMix = sky && themed
+  const skyLit = catalog.sky.lit
   function setMix(change: Partial<MixControls>) {
     adjustMix((old) => ({ ...old, ...change }))
   }
@@ -255,12 +259,14 @@ export function useGame() {
         progress,
         masterpiece,
         ocean: oceanMix,
+        sky: skyMix,
+        skyLit,
         music: mix.music / 100,
         ambience: mix.ambience / 100,
       },
       mix.effects / 100,
     )
-  }, [sound, page, time, progress, masterpiece, oceanMix, mix])
+  }, [sound, page, time, progress, masterpiece, oceanMix, skyMix, skyLit, mix])
   useEffect(() => {
     const activate = (event: Event) => {
       if (!(event.target instanceof Element && event.target.closest('#sound'))) sound.unlock()
@@ -273,7 +279,7 @@ export function useGame() {
     }
   }, [sound])
   function replayLight() {
-    sound.reveal(ocean)
+    sound.reveal(ocean, sky, environment.reduced)
   }
   useEffect(() => {
     if (!notice) return
@@ -309,6 +315,8 @@ export function useGame() {
           progress,
           masterpiece,
           ocean: oceanMix,
+          sky: skyMix,
+          skyLit,
           music: mix.music / 100,
           ambience: mix.ambience / 100,
         },
@@ -329,6 +337,21 @@ export function useGame() {
         isWon(s.game) &&
         s.game.n !== 3 &&
         !album.get(current.id)!.completed
+      // Back from the sixth window can arrive via popstate. Use the just-won
+      // session for this decision, before flushing it into the album map.
+      const showSky =
+        target.page === 'room' &&
+        target.album === 'sky' &&
+        !album.get(albums.sky.bonus.id)!.completed &&
+        !hasProgress(album.get(albums.sky.bonus.id)!.game) &&
+        (!playing || (arriving && !isMasterpiece(current.mode))) &&
+        screen.page !== 'viewer' &&
+        albums.sky.works.every((art) =>
+          playing && current.id === art.id ? s.completed : album.get(art.id)!.completed,
+        )
+      if (screen.page === 'room' && screen.album === 'sky') sound.stopReveal()
+      setSkyReveal(showSky && !environment.reduced)
+      if (showSky) sound.reveal(false, true, environment.reduced)
       beginTransition(screen, target, current.slug)
       setRoomArrival(arriving ? current.slug : undefined)
       if (playing) {
@@ -347,7 +370,7 @@ export function useGame() {
       setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, playing, audioOn, screen],
+    [s, album, playing, audioOn, screen, environment.reduced, sound],
   )
   useEffect(() => {
     const back = () => navigate(readScreen())
@@ -388,19 +411,20 @@ export function useGame() {
   }
   function catalogRoom(album: Album) {
     const target = catalog[album]
-    if (target.unlocked && !target.bonus.started && !target.bonus.completed)
+    if (album !== 'sky' && target.unlocked && !target.bonus.started && !target.bonus.completed)
       sound.reveal(album === 'ocean')
     visit({ page: 'room', album, source: 'collections' })
   }
   function goRoom() {
     if (screen.page === 'room') return
     if (
+      !sky &&
       unlocked &&
       ((!bonus.started && !bonus.completed) ||
         (playing && isMasterpiece(level.mode) && isWon(game)))
     )
       replayLight()
-    else if (playing && game.n !== 3 && isWon(game)) sound.play('finish')
+    else if (playing && game.n !== 3 && isWon(game) && !(sky && unlocked)) sound.play('finish')
     const source = screen.page === 'game' || screen.page === 'viewer' ? screen.source : screen.page
     if (source === 'room') return goBack()
     // On a win, replace the puzzle so Back leads to its originating menu.
@@ -415,7 +439,7 @@ export function useGame() {
   }
   function seat(id: number) {
     sound.play('place', id)
-    const final = game.placed.length + 1 === game.n
+    const final = game.placed.length + 1 === pieceCount(game.n)
     pulse(mix.haptics, final ? [15, 55, 24] : 13)
     if (final) {
       sound.play('finish', id)
@@ -452,6 +476,8 @@ export function useGame() {
     roomArrival,
     goRoom,
     replayLight,
+    skyReveal,
+    stopReveal: () => sound.stopReveal(),
     finished,
     featured,
     goHome: () => visit({ page: 'home' }),
@@ -460,6 +486,7 @@ export function useGame() {
     catalogRoom,
     catalog,
     ocean,
+    sky,
     album: active,
     goGallery: () => visit({ page: 'gallery' }),
     viewArtwork,

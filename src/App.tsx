@@ -1,6 +1,7 @@
 import { Collections } from './components/Collections'
 import { OceanRoom } from './components/OceanRoom'
-import { isMasterpiece } from './domain'
+import { SkyRoom } from './components/SkyRoom'
+import { isMasterpiece, pieceCount } from './domain'
 import { useEffect } from 'react'
 import { LightRoom } from './components/LightRoom'
 import { Home } from './components/Home'
@@ -18,6 +19,7 @@ export function App() {
   const ui = useGame(),
     motion = useMovement(ui)
   const { n, placed } = ui.game
+  const count = pieceCount(n)
   const { busy } = motion
   const { undo, hint, won, level } = ui
   const { screen } = ui
@@ -27,7 +29,9 @@ export function App() {
   const title = playing
     ? level.title
     : screen.page === 'room'
-      ? 'Işık Odası'
+      ? ui.sky
+        ? 'Yıldız Rasathanesi'
+        : 'Işık Odası'
       : screen.page === 'home'
         ? 'Ana sayfa'
         : screen.page === 'collection'
@@ -61,6 +65,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, busy, won, undo, hint, n])
   if (screen.page === 'collections') return <Collections ui={ui} />
+  if (screen.page === 'room' && ui.sky) return <SkyRoom ui={ui} quality={ui.environment.quality} />
   if (screen.page === 'room' && ui.ocean)
     return <OceanRoom ui={ui} quality={ui.environment.quality} />
   if (screen.page === 'room') return <LightRoom ui={ui} quality={ui.environment.quality} />
@@ -69,11 +74,14 @@ export function App() {
       <>
         <Atmosphere
           scenic={screen.page === 'home'}
+          celestial={ui.sky && (screen.page === 'collection' || screen.page === 'viewer')}
           marine={ui.ocean && (screen.page === 'collection' || screen.page === 'viewer')}
         />
         <div
           id={screen.page === 'home' ? 'lobby' : 'album'}
-          className={ui.ocean && screen.page === 'collection' ? 'marine' : ''}
+          className={
+            screen.page === 'collection' ? (ui.ocean ? 'marine' : ui.sky ? 'celestial' : '') : ''
+          }
         >
           {viewed ? (
             <Viewer ui={ui} art={viewed.art} />
@@ -94,9 +102,12 @@ export function App() {
     )
   return (
     <>
-      <Atmosphere marine={ui.ocean} />
+      <Atmosphere marine={ui.ocean} celestial={ui.sky} />
       <Definitions key={level.id} mode={n} />
-      <div id="app" className={(won ? 'won' : '') + (ui.ocean ? ' marine' : '')}>
+      <div
+        id="app"
+        className={(won ? 'won' : '') + (ui.ocean ? ' marine' : ui.sky ? ' celestial' : '')}
+      >
         <Header ui={ui} cancel={motion.cancel} />
         <main key={level.id} className={level.slug + (isMasterpiece(n) ? ' masterpiece' : '')}>
           <Finale game={ui} motion={motion}>
@@ -104,11 +115,11 @@ export function App() {
               <div className="controls">
                 <h1>{level.title}</h1>
                 <div
-                  className={n >= 14 ? 'progress long' : 'progress'}
+                  className={count >= 14 ? 'progress long' : 'progress'}
                   role="img"
-                  aria-label={n + ' camdan ' + placed.length + ' tanesi yerleşti'}
+                  aria-label={count + ' camdan ' + placed.length + ' tanesi yerleşti'}
                 >
-                  {Array.from({ length: n }, (_, i) => (
+                  {Array.from({ length: count }, (_, i) => (
                     <span
                       key={i}
                       className={
@@ -158,6 +169,13 @@ export function App() {
                             16: 'Kuzey ışıkları parlıyor',
                             18: 'Tüyler ışıldıyor',
                             20: 'Hayat Ağacı ışıldıyor',
+                            110: 'Balon bulutları aştı',
+                            113: 'Hilal ışıldıyor',
+                            115: 'Halkalar birleşti',
+                            117: 'Yıldızlar göle düştü',
+                            119: 'Gökyüzü renklendi',
+                            121: 'Işık tacı tamamlandı',
+                            26: 'Kozmik Geyik uyandı',
                           }[n]
                         }
                       </h2>

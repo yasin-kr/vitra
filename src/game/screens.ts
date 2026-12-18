@@ -64,7 +64,10 @@ export function writeScreen(screen: Screen, from: Screen, replace = false) {
     if (screen.page === 'collection' || screen.page === 'collections')
       q.set('sayfa', 'koleksiyonlar')
     if (screen.page === 'room') q.set('sayfa', 'isik-odasi')
-    if (screen.page === 'collection' || (screen.page === 'room' && screen.album === 'ocean'))
+    if (
+      screen.page === 'collection' ||
+      (screen.page === 'room' && screen.album && screen.album !== 'garden')
+    )
       q.set('koleksiyon', albums[screen.album ?? 'garden'].id)
     if (screen.page === 'gallery' || screen.page === 'viewer') q.set('sayfa', 'galerim')
     if (screen.page === 'viewer') q.set('vitray', screen.art.slug)

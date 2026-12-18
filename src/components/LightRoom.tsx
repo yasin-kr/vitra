@@ -1,3 +1,4 @@
+import { pieceCount } from '../domain'
 import { primeArtwork } from '../game/artwork'
 import { Settings } from './Settings'
 import { memo, useEffect, useState, type CSSProperties } from 'react'
@@ -363,7 +364,7 @@ export function LightRoom({ ui, quality = 'high' }: { ui: GameController; qualit
                     cy="100"
                     r="96"
                     pathLength="100"
-                    strokeDasharray={(100 * game.placed.length) / game.n + ' 100'}
+                    strokeDasharray={(100 * game.placed.length) / pieceCount(game.n) + ' 100'}
                     className="inlay"
                     transform="rotate(-90 100 100)"
                   />

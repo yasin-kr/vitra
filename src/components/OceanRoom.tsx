@@ -1,3 +1,4 @@
+import { pieceCount } from '../domain'
 import { memo, useEffect, useState, type CSSProperties } from 'react'
 import { primeArtwork } from '../game/artwork'
 import type { Quality } from '../game/environment'
@@ -360,7 +361,7 @@ export function OceanRoom({ ui, quality = 'high' }: { ui: GameController; qualit
                     r="96"
                     pathLength="100"
                     className="inlay"
-                    strokeDasharray={(100 * game.placed.length) / game.n + ' 100'}
+                    strokeDasharray={(100 * game.placed.length) / pieceCount(game.n) + ' 100'}
                     transform="rotate(-90)"
                   />
                 )}

@@ -1,4 +1,4 @@
-import { levelFor, type Piece, type GameState, type Mode } from '../domain'
+import { pieceCount, levelFor, type Piece, type GameState, type Mode } from '../domain'
 
 export type Point = { x: number; y: number }
 export type Rect = { left: number; top: number; width: number; height: number }
@@ -70,7 +70,7 @@ export function transform(from: Pose, to: Pose) {
 export function hitTest(game: GameState, id: number, pose: Pose, pointer: Point, rect: Rect) {
   let best: number | null = null
   let nearest = Infinity
-  for (const piece of levelFor(game.n).pieces.slice(0, game.n)) {
+  for (const piece of levelFor(game.n).pieces.slice(0, pieceCount(game.n))) {
     if (game.placed.includes(piece.id)) continue
     const target = destination(piece, rect, game.n)
     const radius = Math.max(23, Math.min(64, target.size * 0.42))

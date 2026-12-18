@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Score, type ScoreMix } from '../src/audio/Score'
+import { orbitReveal, skySettings, skySignature } from '../src/audio/orbit'
 import {
   layersFor,
   notesAt,
@@ -82,6 +83,52 @@ describe('Okyanusun Kalbi · Gelgit', () => {
   })
 })
 
+const stars: ScoreMix = { ...mix, page: 'room', sky: true }
+
+describe('Gökyüzü Atlası · Yörünge', () => {
+  it('her yeni pencere günün dört düzenlemesine de farklı bir çalgı katıyor', () => {
+    const times = Object.keys(skySettings) as ScoreMix['time'][]
+    expect(new Set(times.map((time) => skySettings[time].bpm)).size).toBe(4)
+    expect(new Set(times.map((time) => skySettings[time].melody.join())).size).toBe(4)
+    for (const time of times) {
+      const profile = skySettings[time]
+      expect(profileFor({ ...stars, time })).toBe(profile)
+      for (let skyLit = 0; skyLit <= 6; skyLit++) {
+        const room = { ...stars, time, skyLit }
+        const phrase = Array.from({ length: 128 }, (_, step) => notesAt(room, step))
+        expect(notesAt(room, 128)).toEqual(phrase[0])
+        expect(phrase.flat().every((n) => n.key >= 36 && n.key < 85)).toBe(true)
+        expect(new Set(phrase.flat().map((n) => n.instrument))).toEqual(
+          new Set(profile.instruments.slice(0, skyLit + 2)),
+        )
+      }
+    }
+    expect(layersFor({ ...stars, skyLit: 55 })).toBe(6)
+    expect(layersFor({ ...stars, skyLit: -3 })).toBe(0)
+    expect(layersFor({ ...stars, page: 'game', progress: 0.5, skyLit: 6 })).toBe(3)
+  })
+
+  it('gece kristalin iki yankısı karşılıklı duyulur', () => {
+    const echoes = notesAt({ ...stars, time: 'night' }, 0).filter((n) => n.instrument === 'crystal')
+    expect(echoes.map((n) => n.delay)).toEqual([0.045, 0.79, 1.54])
+    expect(echoes[1].pan).toBe(-echoes[0].pan)
+    expect(echoes[2].strength).toBeLessThan(echoes[1].strength)
+  })
+
+  it('on saniyelik açılış, altı pencerenin sesini ışık demetleriyle eşliyor', () => {
+    const cue = orbitReveal(false)
+    const beams = cue.filter((n) => n.delay >= 2 && n.delay < 4)
+    expect(beams.map((n) => n.key)).toEqual(skySignature)
+    expect(cue.find((n) => n.delay === 4)?.instrument).toBe('strings')
+    expect(cue.find((n) => n.delay >= 6)?.instrument).toBe('celesta')
+    expect(cue.find((n) => n.delay === 8)?.instrument).toBe('piano')
+    const end = (reduced: boolean) =>
+      Math.max(...orbitReveal(reduced).map((n) => n.delay + n.seconds))
+    expect(end(false)).toBeCloseTo(9.96)
+    expect(end(true)).toBeLessThan(2)
+  })
+})
+
 function fixture() {
   vi.useFakeTimers()
   const doc = Object.assign(new EventTarget(), { hidden: false })
@@ -90,6 +137,7 @@ function fixture() {
   const ambientFrequencies: number[] = []
   const loopStart = vi.fn()
   const loopStop = vi.fn()
+  const voiceStop = vi.fn()
   const port = { connect: vi.fn(), disconnect: vi.fn() }
   const param = () => ({
     value: 0,
@@ -118,20 +166,78 @@ function fixture() {
       detune: param(),
       frequency: { ...param(), setValueAtTime: (hz: number) => ambientFrequencies.push(hz) },
       setPeriodicWave: vi.fn(),
-      stop: vi.fn(),
+      stop: voiceStop,
       start() {
         pitches.push(Math.round(69 + 12 * Math.log2(this.frequency.value / 440)))
       },
     }),
   })
   const score = new Score(ctx as unknown as AudioContext)
-  return { ctx, doc, score, pitches, ambientFrequencies, loopStart, loopStop }
+  return { ctx, doc, score, pitches, ambientFrequencies, loopStart, loopStop, voiceStop }
 }
 
 describe('Müzik ve ortam sesinin yaşam döngüsü', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+  it('gök küresinin altı notası doğru eserle çalar, örtüşen gösteri engellenir ve atlama sesi keser', () => {
+    const { score, ctx, pitches, voiceStop } = fixture()
+    score.update(stars)
+    const slugs = ['balon', 'hilal', 'saturn', 'meteor', 'kuzey', 'tutulma']
+    const keys = slugs.map((slug) => {
+      pitches.length = 0
+      ctx.currentTime++
+      score.finish(windowIndex(slug, false, true))
+      return pitches[0]
+    })
+    expect(keys).toEqual(skySignature)
+    expect(windowIndex('geyik', false, true)).toBe(-1)
+    pitches.length = 0
+    voiceStop.mockClear()
+    score.reveal()
+    const count = pitches.length
+    expect(count).toBeGreaterThan(20)
+    score.reveal()
+    expect(pitches).toHaveLength(count)
+    expect(vi.getTimerCount()).toBe(1)
+    // Each oscillator is scheduled with a natural stop first. A skip moves
+    // every remaining stop to the end of the short fade.
+    voiceStop.mockClear()
+    score.stopReveal()
+    expect(voiceStop).toHaveBeenCalledTimes(count)
+    expect(voiceStop).toHaveBeenCalledWith(ctx.currentTime + 0.075)
+    pitches.length = 0
+    score.reveal(false, true, true)
+    expect(pitches.length).toBeLessThan(count)
+    voiceStop.mockClear()
+    score.update(mix)
+    expect(voiceStop).toHaveBeenCalledTimes(pitches.length)
+    score.dispose()
+  })
+
+  it('rasathanede kuşlar ve kabarcıklar yok, sessizde veya sekme gizliyken gösteri çalmıyor', () => {
+    const { score, doc, ctx, pitches, ambientFrequencies, loopStart, voiceStop } = fixture()
+    score.update({ ...stars, page: 'collection', music: 0 })
+    ctx.currentTime = 18
+    vi.advanceTimersToNextTimer()
+    expect(ambientFrequencies).toHaveLength(0)
+    score.reveal()
+    expect(pitches).toHaveLength(0)
+    score.update({ ...mix, page: 'collections' })
+    score.reveal(false, true)
+    voiceStop.mockClear()
+    score.update(stars)
+    expect(voiceStop).not.toHaveBeenCalled()
+    expect(loopStart).toHaveBeenCalledOnce()
+    expect(pitches).toContain(78)
+    doc.hidden = true
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(voiceStop).toHaveBeenCalled()
+    pitches.length = 0
+    score.reveal()
+    expect(pitches).toHaveLength(0)
+    score.dispose()
   })
   it('sesi kapatınca veya arka plana geçince zamanlayıcı duruyor, dönüşte yalnızca bir kez başlıyor', () => {
     const { doc, score, pitches, loopStart, loopStop, ctx } = fixture()

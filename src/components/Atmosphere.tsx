@@ -6,9 +6,11 @@ const pixelBudget = { low: 420_000, medium: 840_000, high: 1_680_000 }
 export const Atmosphere = memo(function Atmosphere({
   scenic = false,
   marine = false,
+  celestial = false,
 }: {
   scenic?: boolean
   marine?: boolean
+  celestial?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -81,7 +83,17 @@ export const Atmosphere = memo(function Atmosphere({
   }, [])
   return (
     <>
-      <div className={scenic ? 'backdrop scenic' : marine ? 'backdrop marine' : 'backdrop'} />
+      <div
+        className={
+          scenic
+            ? 'backdrop scenic'
+            : marine
+              ? 'backdrop marine'
+              : celestial
+                ? 'backdrop celestial'
+                : 'backdrop'
+        }
+      />
       <div className="rays" />
       <svg className="grain" aria-hidden="true">
         <defs>

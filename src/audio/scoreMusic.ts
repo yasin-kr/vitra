@@ -1,3 +1,4 @@
+import { orbitNotes, skySettings } from './orbit'
 // All four settings share a key so notes can ring across a change of scene
 // or time of day. The six notes are the opening phrase of VİTRA's Uyanış.
 export const signature = [61, 68, 71, 75, 73, 66] as const
@@ -5,14 +6,17 @@ export const signature = [61, 68, 71, 75, 73, 66] as const
 export const oceanSignature = [58, 61, 68, 73, 70, 63] as const
 const gardenWindows = ['kelebek', 'sinek', 'koi', 'tilki', 'baykus', 'tavus']
 const reefWindows = ['denizanasi', 'mercan', 'kaplumbaga', 'ahtapot', 'balina', 'ejder']
+const skyWindows = ['balon', 'hilal', 'saturn', 'meteor', 'kuzey', 'tutulma']
 
-export function windowIndex(slug: string, ocean = false) {
-  return (ocean ? reefWindows : gardenWindows).indexOf(slug)
+export function windowIndex(slug: string, ocean = false, sky = false) {
+  return (sky ? skyWindows : ocean ? reefWindows : gardenWindows).indexOf(slug)
 }
 
 export type ScoreMix = {
   page: 'home' | 'collections' | 'collection' | 'gallery' | 'viewer' | 'room' | 'game'
   ocean?: boolean
+  sky?: boolean
+  skyLit?: number
   time: 'morning' | 'day' | 'evening' | 'night'
   progress: number
   masterpiece: boolean
@@ -278,10 +282,14 @@ export const oceanSettings = {
 }
 
 export function profileFor(mix: ScoreMix) {
-  return (mix.ocean ? oceanSettings : settings)[mix.time]
+  return (mix.sky ? skySettings : mix.ocean ? oceanSettings : settings)[mix.time]
 }
 
 export function layersFor(mix: ScoreMix) {
+  if (mix.sky) {
+    if (mix.page === 'game') return Math.max(0, Math.min(6, Math.floor(mix.progress * 6)))
+    return Math.max(0, Math.min(6, Math.floor(mix.skyLit ?? 0)))
+  }
   switch (mix.page) {
     case 'game':
       return Math.max(0, Math.min(4, Math.floor(mix.progress * 4)))
@@ -294,7 +302,8 @@ export function layersFor(mix: ScoreMix) {
   }
 }
 
-export type Instrument = 'piano' | 'strings' | 'harp' | 'crystal' | 'conch'
+export type Instrument =
+  'piano' | 'strings' | 'harp' | 'crystal' | 'conch' | 'cello' | 'celesta' | 'flute' | 'aura'
 export type Note = {
   instrument: Instrument
   key: number
@@ -307,6 +316,7 @@ export type Note = {
 // One eighth note at a time. The arrangement can change without starting
 // another transport, seeking a file, or resetting the listener's position.
 export function notesAt(mix: ScoreMix, step: number): Note[] {
+  if (mix.sky) return orbitNotes(mix, step, layersFor(mix))
   const { page, time, masterpiece } = mix
   const { harmony, melody, bpm } = profileFor(mix)
   const bar = Math.floor(step / 8)

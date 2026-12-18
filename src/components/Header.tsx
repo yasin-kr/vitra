@@ -112,8 +112,9 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           <>
             <p>
               <Icon name="sun" />
-              İlk camı hafızandan yerleştir. Her doğru cam, yanındaki yuvaların metal sınırlarını
-              açar.
+              {ui.sky
+                ? 'Yıldızlar camların köşelerini gösterir. İlk camı hafızandan yerleştir. Altın çizgileri takip ederek komşu yuvaları bul.'
+                : 'İlk camı hafızandan yerleştir. Her doğru cam, yanındaki yuvaların metal sınırlarını açar.'}
             </p>
             <p>
               <Icon name="recall" />

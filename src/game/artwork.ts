@@ -147,13 +147,15 @@ export function useNextArtwork(slug?: string) {
 
 // Match the chamber CSS breakpoint. Never prefetch both room sizes.
 let chamber: HTMLImageElement | undefined
-export function primeRoom(ocean = false) {
+export function primeRoom(ocean = false, sky = false) {
   if (document.hidden || !canPrime()) return
-  const file = ocean
-    ? 'deniz-oda.webp'
-    : matchMedia('(max-aspect-ratio: 7/9)').matches
-      ? 'oda-mobil.webp'
-      : 'oda.webp'
+  const file = sky
+    ? 'rasathane.webp'
+    : ocean
+      ? 'deniz-oda.webp'
+      : matchMedia('(max-aspect-ratio: 7/9)').matches
+        ? 'oda-mobil.webp'
+        : 'oda.webp'
   if (chamber?.src.endsWith('/' + file)) return
   const next = new Image()
   chamber = next
@@ -164,10 +166,10 @@ export function primeRoom(ocean = false) {
     if (chamber === next) chamber = undefined
   })
 }
-export function useRoomPreview(ready: boolean, ocean = false) {
+export function useRoomPreview(ready: boolean, ocean = false, sky = false) {
   useEffect(() => {
     if (!ready || !canPrime()) return
-    const timer = window.setTimeout(() => primeRoom(ocean), 500)
+    const timer = window.setTimeout(() => primeRoom(ocean, sky), 500)
     return () => window.clearTimeout(timer)
-  }, [ready, ocean])
+  }, [ready, ocean, sky])
 }

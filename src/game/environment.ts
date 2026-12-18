@@ -138,5 +138,5 @@ export function useEnvironment() {
     }
   }, [preference, reduced, quality])
 
-  return { time, quality, preference, setPreference }
+  return { time, quality, reduced, preference, setPreference }
 }

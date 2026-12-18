@@ -4,7 +4,7 @@ import type { Score, ScoreMix } from '../src/audio/Score'
 
 declare const VitraAudio: { Score: typeof Score }
 
-test('İki koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kırpılmadan duyuluyor', async ({
+test('Üç koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kırpılmadan duyuluyor', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'phone', 'Masaüstü projesi aynı Chromium ses motorunu ölçüyor.')
@@ -28,9 +28,11 @@ test('İki koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kı
     const measure = async (
       time: ScoreMix['time'],
       mode: 'music' | 'ambience' | 'room',
-      ocean: boolean,
+      album: 'garden' | 'ocean' | 'sky',
     ) => {
-      const audio = new OfflineAudioContext(2, rate * (mode === 'room' ? 5 : 1), rate)
+      const ocean = album === 'ocean'
+      const sky = album === 'sky'
+      const audio = new OfflineAudioContext(2, rate * (mode === 'room' ? (sky ? 10 : 5) : 1), rate)
       // Offline contexts are "suspended" until startRendering. Let the real
       // engine schedule its first chord before the offline clock starts.
       const context = new Proxy(audio, {
@@ -44,7 +46,9 @@ test('İki koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kı
       score.update({
         time,
         ocean,
-        page: mode === 'room' ? 'room' : ocean ? 'collection' : 'home',
+        sky,
+        skyLit: mode === 'room' ? 6 : 0,
+        page: mode === 'room' ? 'room' : ocean || sky ? 'collection' : 'home',
         progress: 0,
         masterpiece: false,
         music: mode === 'ambience' ? 0 : 1,
@@ -64,8 +68,9 @@ test('İki koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kı
       }
       // The conch swells into its pitch, while the piano attacks immediately.
       // Inspect the opening chord before another bass note can be scheduled.
-      const from = ocean ? rate * 0.2 : 0
-      const to = rate * (ocean ? 0.75 : 0.35)
+      const swell = ocean || (sky && time === 'night')
+      const from = swell ? rate * 0.2 : 0
+      const to = rate * (swell ? 0.75 : 0.35)
       const bass = [42, 47, 39, 44]
         .map((key) => {
           const step = (2 * Math.PI * (440 * 2 ** ((key - 69) / 12))) / rate
@@ -78,24 +83,34 @@ test('İki koleksiyonda dört zamanın bas notaları, ortam ve açılışlar kı
           return { key, energy: re * re + im * im }
         })
         .sort((a, b) => b.energy - a.energy)[0].key
-      return { ocean, mode, time, bass, peak, rms: Math.sqrt(energy / (2 * samples.length)) }
+      const finale = samples.slice(8 * rate, 10 * rate).some((value) => Math.abs(value) > 0.005)
+      return {
+        album,
+        mode,
+        time,
+        bass,
+        peak,
+        finale,
+        rms: Math.sqrt(energy / (2 * samples.length)),
+      }
     }
     const measures = []
-    for (const ocean of [false, true]) {
-      for (const time of times) measures.push(await measure(time, 'music', ocean))
+    for (const album of ['garden', 'ocean', 'sky'] as const) {
+      for (const time of times) measures.push(await measure(time, 'music', album))
       measures.push(
-        await measure('morning', 'ambience', ocean),
-        await measure('day', 'room', ocean),
+        await measure('morning', 'ambience', album),
+        await measure('day', 'room', album),
       )
     }
     return measures
   })
   await info.attach('Web Audio', { contentType: 'application/json', body: JSON.stringify(results) })
-  for (const ocean of [false, true]) {
-    const music = results.filter((r) => r.ocean === ocean && r.mode === 'music')
+  for (const album of ['garden', 'ocean', 'sky']) {
+    const music = results.filter((r) => r.album === album && r.mode === 'music')
     expect(music.map((r) => r.bass)).toEqual([42, 47, 39, 44])
   }
   for (const result of results) {
+    if (result.album === 'sky' && result.mode === 'room') expect(result.finale).toBe(true)
     expect(result.rms).toBeGreaterThan(0.001)
     expect(result.peak).toBeLessThan(0.99)
   }

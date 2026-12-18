@@ -25,7 +25,7 @@ function glass(page: Page, slug: string) {
     gallery: '#view-' + slug + ' .glass-disk',
     viewer: '#viewer .view-print',
     room:
-      slug === 'hayat' || slug === 'atlantis'
+      slug === 'hayat' || slug === 'atlantis' || slug === 'geyik'
         ? '#iris .sun-gate'
         : '#pane-' + slug + ' .room-glass',
     game: '#medallion',

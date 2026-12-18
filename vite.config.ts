@@ -47,6 +47,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'armillary-engine'
           if (id.includes('/node_modules/')) return 'react'
           if (/\/domain\/(level|baykus|hayat|sinek|tilki|tavus|koi)\.ts$/.test(id))
             return 'isigin-izinde'

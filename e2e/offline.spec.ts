@@ -32,6 +32,19 @@ test('İsteğe bağlı indirme çevrimdışı bulmacayı açar, paketi kaldırma
       return img.naturalWidth
     })
     expect(imageWidth).toBeGreaterThan(0)
+    // A direct room visit while disconnected must still resolve both the lazy
+    // engine and the six windows from the optional pack.
+    const room = await page.goto('./?sayfa=isik-odasi&koleksiyon=gokyuzu-atlasi')
+    expect(room?.fromServiceWorker()).toBe(true)
+    await expect(page.locator('.armillary')).toHaveAttribute(
+      'data-renderer',
+      /^(three|fallback)$/,
+      { timeout: 15000 },
+    )
+    await expect(page.locator('.room-panes .porthole')).toHaveCount(6)
+    await page.locator('#pane-tutulma').click()
+    await expect(page.locator('.socket')).toHaveCount(21)
+    await expect(page.locator('#p0')).toBeVisible()
   } finally {
     await context.setOffline(false)
   }

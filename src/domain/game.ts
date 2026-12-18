@@ -1,4 +1,4 @@
-import { levelFor, type Mode } from './level'
+import { pieceCount, levelFor, type Mode } from './level'
 
 export type GameState = {
   n: Mode
@@ -27,7 +27,7 @@ export function makeGame(n: Mode): GameState {
 }
 
 export function isWon(state: GameState): boolean {
-  return state.placed.length === state.n
+  return state.placed.length === pieceCount(state.n)
 }
 
 export function turnsNeeded(state: GameState, id: number): number {

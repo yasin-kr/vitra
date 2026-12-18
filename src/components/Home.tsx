@@ -1,3 +1,4 @@
+import { albumKeys, pieceCount } from '../domain'
 import type { GameController } from '../game/useGame'
 import { primeArtwork, primeRoom } from '../game/artwork'
 import { Filigree, Miniature } from './Gallery'
@@ -114,10 +115,10 @@ export function Home({ ui }: { ui: GameController }) {
       ? 'Gizli pencere seni bekliyor'
       : 'Tüm vitraylar ışıldıyor'
     : started
-      ? game.placed.length + ' / ' + game.n + ' parça yerinde'
+      ? game.placed.length + ' / ' + pieceCount(game.n) + ' parça yerinde'
       : intro
         ? '3 parçalık eğitim'
-        : art.mode + ' parça'
+        : art.pieces.length + ' parça'
   function prime() {
     if (featured) primeArtwork(art.slug)
   }
@@ -153,7 +154,7 @@ export function Home({ ui }: { ui: GameController }) {
         <div className="home-detail">
           {started && (
             <span className="facets" aria-hidden="true">
-              {Array.from({ length: game.n }, (_, i) => (
+              {Array.from({ length: pieceCount(game.n) }, (_, i) => (
                 <i key={i} className={i < game.placed.length ? 'lit' : ''} />
               ))}
             </span>
@@ -171,11 +172,15 @@ export function Home({ ui }: { ui: GameController }) {
             <CollectionIcon />
             <span>Koleksiyonlar</span>
             <small>
-              {ui.catalog.garden.lit + ui.catalog.ocean.lit} /{' '}
-              {ui.catalog.garden.works.length + ui.catalog.ocean.works.length} eser
+              {albumKeys.reduce((sum, k) => sum + ui.catalog[k].lit, 0)} /{' '}
+              {albumKeys.reduce((sum, k) => sum + ui.catalog[k].works.length, 0)} eser
             </small>
           </button>
-          <button id="room-link" onPointerDown={() => primeRoom(ui.ocean)} onClick={ui.goRoom}>
+          <button
+            id="room-link"
+            onPointerDown={() => primeRoom(ui.ocean, ui.sky)}
+            onClick={ui.goRoom}
+          >
             <SunIcon />
             <span>Işık Odası</span>
             <small>
