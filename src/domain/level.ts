@@ -1,4 +1,6 @@
-export type Mode = 3 | 9
+import { koiPieces } from './koi'
+
+export type Mode = 3 | 9 | 12
 
 type Box = readonly [x: number, y: number, width: number, height: number]
 
@@ -12,20 +14,19 @@ export type Piece = {
   d: string
 }
 
+type ModeSpec = {
+  /** Tray order and refill order use piece IDs. */
+  deck: readonly number[]
+  /** Quarter turns indexed by piece ID, not by position in the deck. */
+  rotation: readonly number[]
+}
+
 export type LevelSpec = {
   id: string
   title: string
   viewBox: Box
   pieces: readonly Piece[]
-  modes: Record<
-    Mode,
-    {
-      /** Tray order and refill order use piece IDs. */
-      deck: readonly number[]
-      /** Quarter turns indexed by piece ID, not by position in the deck. */
-      rotation: readonly number[]
-    }
-  >
+  modes: Partial<Record<Mode, ModeSpec>>
 }
 
 export const pieces: readonly Piece[] = [
@@ -97,7 +98,7 @@ export const pieces: readonly Piece[] = [
   },
 ]
 
-export const level: LevelSpec = {
+export const level = {
   id: 'bahce.01',
   title: 'Kelebek Bahçesi',
   viewBox: [-20, 187, 974, 974],
@@ -109,4 +110,23 @@ export const level: LevelSpec = {
       rotation: [-1, -3, -2, 0, -2, -3, -1, -2, -1],
     },
   },
+} satisfies LevelSpec
+
+const koi = {
+  id: 'koi.01',
+  title: 'Ay Işığında Koi',
+  viewBox: [0, 0, 1254, 1254],
+  pieces: koiPieces,
+  modes: {
+    12: {
+      deck: [0, 1, 2, 3, 4, 5, 9, 7, 11, 6, 10, 8],
+      rotation: [-1, -2, -3, -2, 0, -1, -3, -1, -2, -3, -2, -1],
+    },
+  },
+} satisfies LevelSpec
+
+export const modes: Record<Mode, ModeSpec> = { ...level.modes, ...koi.modes }
+
+export function levelFor(n: Mode): LevelSpec {
+  return n === 12 ? koi : level
 }

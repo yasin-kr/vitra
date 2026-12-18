@@ -1,4 +1,4 @@
-import { level, type Mode } from './level'
+import { modes, type Mode } from './level'
 
 export type GameState = {
   n: Mode
@@ -10,7 +10,7 @@ export type GameState = {
 }
 
 export function makeGame(n: Mode): GameState {
-  const { deck, rotation } = level.modes[n]
+  const { deck, rotation } = modes[n]
   return {
     n,
     placed: [],
