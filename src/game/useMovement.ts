@@ -169,6 +169,8 @@ export function useMovement(controller: GameController) {
       turn(m.id)
       return
     }
+    // Some touch browsers grant audio playback on release, not on initial contact.
+    if (e.pointerType === 'touch') unlock()
     const pointer = point(e)
     settle(m, hitTest(game, m.id, carry(m.grip, pointer), pointer, m.board), false)
   }
