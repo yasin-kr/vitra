@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback, type PointerEvent as ReactPointer } from 'react'
 import { flushSync } from 'react-dom'
-import { pieces, turnsNeeded } from '../domain'
+import { turnsNeeded } from '../domain'
 import type { GameController } from './useGame'
 import {
   carry,
@@ -80,7 +80,7 @@ export function useMovement(controller: GameController) {
     const rect = board.current!.getBoundingClientRect()
     const carrier = button.querySelector<HTMLElement>('.carrier')!
     const origin = home(carrier.getBoundingClientRect())
-    const target = destination(pieces[id], rect)
+    const target = destination(controller.level.pieces[id], rect, game.n)
     return {
       button,
       carrier,

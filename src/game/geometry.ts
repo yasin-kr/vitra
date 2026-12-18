@@ -1,4 +1,4 @@
-import { level, pieces, type Piece, type GameState } from '../domain'
+import { levelFor, type Piece, type GameState, type Mode } from '../domain'
 
 export type Point = { x: number; y: number }
 export type Rect = { left: number; top: number; width: number; height: number }
@@ -25,8 +25,8 @@ export function home(rect: Rect): Pose {
   }
 }
 // Match the SVG's xMidYMid meet transform including any fractional CSS pixels.
-export function destination(piece: Piece, board: Rect): Pose {
-  const [left, top, w, h] = level.viewBox
+export function destination(piece: Piece, board: Rect, n: Mode = 3): Pose {
+  const [left, top, w, h] = levelFor(n).viewBox
   const scale = Math.min(board.width / w, board.height / h)
   const c = middle(piece)
   return {
@@ -70,9 +70,9 @@ export function transform(from: Pose, to: Pose) {
 export function hitTest(game: GameState, id: number, pose: Pose, pointer: Point, rect: Rect) {
   let best: number | null = null
   let nearest = Infinity
-  for (const piece of pieces.slice(0, game.n)) {
+  for (const piece of levelFor(game.n).pieces.slice(0, game.n)) {
     if (game.placed.includes(piece.id)) continue
-    const target = destination(piece, rect)
+    const target = destination(piece, rect, game.n)
     const radius = Math.max(23, Math.min(64, target.size * 0.42))
     const d = Math.min(distance(target, pose), distance(target, pointer) * 1.16)
     if (d <= radius && d < nearest) {

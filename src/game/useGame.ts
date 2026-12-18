@@ -1,6 +1,7 @@
-import { useEffect, useState, useReducer, useCallback } from 'react'
+import { useEffect, useState, useReducer, useCallback, useRef } from 'react'
 import { GlassAudio } from '../audio/GlassAudio'
 import {
+  levelFor,
   isWon,
   loadGame,
   makeGame,
@@ -26,6 +27,7 @@ type Action =
   | { type: 'message'; text: string }
   | { type: 'undo' | 'hint' | 'clear' }
   | { type: 'restart'; mode: Mode }
+  | { type: 'resume'; session: Session }
 
 function init(game: GameState): Session {
   return { game, history: [], lit: false, last: null, notice: '' }
@@ -61,12 +63,18 @@ function update(s: Session, a: Action): Session {
       return history.length
         ? { ...init(history[history.length - 1]), history: history.slice(0, -1) }
         : s
+    case 'resume':
+      return a.session
     case 'restart':
       return init(makeGame(a.mode))
   }
 }
 export function useGame() {
-  const [saved] = useState(loadGame)
+  const [saved] = useState(() => {
+    const artwork = new URLSearchParams(window.location.search).get('eser')
+    return loadGame(artwork === 'koi' ? 12 : artwork === 'kelebek' ? 3 : undefined)
+  })
+  const sessions = useRef(new Map<string, Session>())
   const [s, dispatch] = useReducer(update, saved.state, init)
   const [audioOn, setSound] = useState(saved.audioOn)
   const [sound] = useState(() => new GlassAudio())
@@ -104,6 +112,26 @@ export function useGame() {
     }
     setSound(!audioOn)
   }
+  function testSound() {
+    if (!audioOn) {
+      sound.setEnabled(true)
+      setSound(true)
+    }
+    sound.testSound()
+  }
+  function switchArtwork() {
+    const mode = game.n === 12 ? 3 : 12
+    sessions.current.set(levelFor(game.n).id, { ...s, last: null, notice: '' })
+    const session = sessions.current.get(levelFor(mode).id) ?? init(loadGame(mode).state)
+    dispatch({ type: 'resume', session })
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('eser', mode === 12 ? 'koi' : 'kelebek')
+      window.history.replaceState(window.history.state, '', url)
+    } catch {
+      /* Embedded browsers may block URL changes. */
+    }
+  }
   function turn(id: number) {
     sound.unlock()
     sound.play('turn', id)
@@ -132,6 +160,10 @@ export function useGame() {
     last,
     history,
     notice: notice || instructions(game, lit),
+    level: levelFor(game.n),
+    switchArtwork,
+    supportsMediaMode: sound.supportsMediaMode,
+    testSound,
     toggleSound,
     audioOn,
     hint,
