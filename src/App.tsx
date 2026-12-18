@@ -37,7 +37,16 @@ export function App() {
   }, [title, cancel])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!playing || busy || won || e.altKey || document.querySelector('dialog[open]')) return
+      if (
+        !playing ||
+        busy ||
+        won ||
+        n === 20 ||
+        e.repeat ||
+        e.altKey ||
+        document.querySelector('dialog[open]')
+      )
+        return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         undo()
@@ -45,7 +54,7 @@ export function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [playing, busy, won, undo, hint])
+  }, [playing, busy, won, undo, hint, n])
   if (screen.page === 'room') return <LightRoom ui={ui} />
   if (!playing)
     return (
@@ -110,7 +119,11 @@ export function App() {
                       }[n]
                     }
                   </h2>
-                  <p>Işığı gezdirmek için vitraya dokun.</p>
+                  <p className={ui.collectionEarned ? 'collection-reward' : ''}>
+                    {ui.collectionEarned
+                      ? 'Koleksiyon tamamlandı · +2 ipucu'
+                      : 'Işığı gezdirmek için vitraya dokun.'}
+                  </p>
                   {n === 3 ? (
                     <button id="bigger" className="gold" onClick={() => ui.restart(9)}>
                       9 parçayla oyna
