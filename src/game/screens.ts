@@ -1,33 +1,49 @@
-import { allArtworks, bonus, type LevelSpec } from '../domain'
+import {
+  allArtworks,
+  albumFor,
+  albums,
+  albumKeys,
+  isMasterpiece,
+  type Album,
+  type LevelSpec,
+} from '../domain'
 
-type RootMenu = 'home' | 'collection' | 'gallery'
+type RootMenu = 'home' | 'collections' | 'collection' | 'gallery'
 export type Menu = RootMenu | 'room'
 export type Screen =
-  | { page: RootMenu }
-  | { page: 'room'; source?: RootMenu }
+  | { page: RootMenu; album?: Album }
+  | { page: 'room'; source?: RootMenu; album?: Album }
   | { page: 'game'; art: LevelSpec; source: Menu }
   | { page: 'viewer'; art: LevelSpec; source: 'gallery' | 'room' }
 
-export function accessibleScreen(screen: Screen, unlocked: boolean): Screen {
-  if (!unlocked && 'art' in screen && screen.art.id === bonus.id) return { page: 'room' }
+export function accessibleScreen(screen: Screen, isComplete: (id: string) => boolean): Screen {
+  if ('art' in screen && isMasterpiece(screen.art.mode)) {
+    const album = albumFor(screen.art)
+    if (!albums[album].works.every((art) => isComplete(art.id))) return { page: 'room', album }
+  }
   return screen
 }
 
 export function readScreen(): Screen {
   const params = new URLSearchParams(window.location.search)
   const from = window.history.state?.vitraFrom
+  const album = albumKeys.find((key) => albums[key].id === params.get('koleksiyon'))
   const art = allArtworks.find((item) => item.slug === params.get('eser'))
   if (art) {
     const source: Menu =
       from === 'home' || from === 'gallery' || from === 'room' || from === 'collection'
         ? from
-        : art.id === bonus.id
+        : isMasterpiece(art.mode)
           ? 'room'
           : 'collection'
     return { page: 'game', art, source }
   }
   if (params.get('sayfa') === 'isik-odasi') {
-    return { page: 'room', source: from === 'gallery' || from === 'collection' ? from : 'home' }
+    return {
+      page: 'room',
+      album: album ?? 'garden',
+      source: from === 'gallery' || from === 'collection' || from === 'collections' ? from : 'home',
+    }
   }
   if (params.get('sayfa') === 'galerim') {
     const viewed = allArtworks.find((item) => item.slug === params.get('vitray'))
@@ -35,16 +51,21 @@ export function readScreen(): Screen {
       ? { page: 'viewer', art: viewed, source: from === 'room' ? 'room' : 'gallery' }
       : { page: 'gallery' }
   }
-  return { page: params.get('sayfa') === 'koleksiyonlar' ? 'collection' : 'home' }
+  if (params.get('sayfa') === 'koleksiyonlar')
+    return album ? { page: 'collection', album } : { page: 'collections' }
+  return { page: 'home' }
 }
 
 export function writeScreen(screen: Screen, from: Screen, replace = false) {
   try {
     const url = new URL(window.location.href)
     const q = url.searchParams
-    for (const key of ['eser', 'sayfa', 'vitray']) q.delete(key)
-    if (screen.page === 'collection') q.set('sayfa', 'koleksiyonlar')
+    for (const key of ['eser', 'sayfa', 'vitray', 'koleksiyon']) q.delete(key)
+    if (screen.page === 'collection' || screen.page === 'collections')
+      q.set('sayfa', 'koleksiyonlar')
     if (screen.page === 'room') q.set('sayfa', 'isik-odasi')
+    if (screen.page === 'collection' || (screen.page === 'room' && screen.album === 'ocean'))
+      q.set('koleksiyon', albums[screen.album ?? 'garden'].id)
     if (screen.page === 'gallery' || screen.page === 'viewer') q.set('sayfa', 'galerim')
     if (screen.page === 'viewer') q.set('vitray', screen.art.slug)
     if (screen.page === 'game') q.set('eser', screen.art.slug)

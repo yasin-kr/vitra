@@ -1,5 +1,5 @@
 import { useEffect, type CSSProperties, type PointerEvent } from 'react'
-import type { LevelSpec } from '../domain'
+import { albumFor, albums, type LevelSpec } from '../domain'
 import type { GameController } from '../game/useGame'
 import { primeArtwork } from '../game/artwork'
 import { Definitions } from './Glass'
@@ -117,7 +117,7 @@ export function Viewer({ ui, art }: { ui: GameController; art: LevelSpec }) {
         <Arrow />
         <span>{ui.parent === 'room' ? 'Işık Odası' : 'Galerim'}</span>
       </button>
-      <div className="eyebrow">IŞIĞIN İZİNDE</div>
+      <div className="eyebrow">{albums[albumFor(art)].title.toLocaleUpperCase('tr')}</div>
       <div
         className="view-print"
         key={art.id}

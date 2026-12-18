@@ -189,7 +189,7 @@
 #end p.collection-reward {
   color: #ffe4a1;
 }
-.hayat .board[data-phase='scatter'] {
+.masterpiece .board[data-phase='scatter'] {
   pointer-events: none;
   z-index: 2;
 }
@@ -197,19 +197,19 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.hayat .board[data-phase='preview']::before,
-.hayat .board[data-phase='recall']::before {
+.masterpiece .board[data-phase='preview']::before,
+.masterpiece .board[data-phase='recall']::before {
   box-shadow:
     0 8px 28px #000b,
     0 0 69px 9px #ffc84b55;
 }
-.hayat .board[data-phase='preview'] .shine::after {
+.masterpiece .board[data-phase='preview'] .shine::after {
   animation: sun 3.35s 0.3s ease-in-out both;
 }
-.hayat .board[data-phase='recall'] .shine::after {
+.masterpiece .board[data-phase='recall'] .shine::after {
   animation: sun 1.5s ease-in-out both;
 }
-.hayat .board[data-phase='won']::before {
+.masterpiece .board[data-phase='won']::before {
   animation: tree-sun 2.4s ease-out;
 }
 @keyframes tree-sun {
@@ -307,7 +307,7 @@
 #recall .memory-time::before {
   animation-duration: 2s;
 }
-.hayat #tray[inert]:not(.waiting) {
+.masterpiece #tray[inert]:not(.waiting) {
   opacity: 0.38;
 }
 @media (max-height: 600px) {
@@ -334,9 +334,9 @@
   }
 }
 
-.hayat .socket {
+.masterpiece .socket {
   border-radius: 0;
 }
-.hayat .socket:focus-visible {
+.masterpiece .socket:focus-visible {
   background: #ffdf8c22;
 }

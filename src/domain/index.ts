@@ -1,7 +1,13 @@
 export {
   allArtworks,
+  albumFor,
+  albums,
+  albumKeys,
+  isMasterpiece,
+  type Album,
   bonus,
   collection,
+  oceanCollection,
   level,
   levelFor,
   pieces,

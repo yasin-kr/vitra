@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Score, type ScoreMix } from '../src/audio/Score'
-import { layersFor, notesAt, settings, signature } from '../src/audio/scoreMusic'
+import {
+  layersFor,
+  notesAt,
+  oceanSettings,
+  oceanSignature,
+  profileFor,
+  settings,
+  signature,
+  windowIndex,
+} from '../src/audio/scoreMusic'
 
 const mix: ScoreMix = {
   page: 'home',
@@ -41,11 +50,44 @@ describe('Günün müziği', () => {
   })
 })
 
+describe('Okyanusun Kalbi · Gelgit', () => {
+  const reef: ScoreMix = { ...mix, page: 'game', ocean: true }
+
+  it('dört ayrı su altı düzenlemesi on altı ölçü sonra başa döner', () => {
+    const times = Object.keys(settings) as ScoreMix['time'][]
+    expect(new Set(times.map((time) => oceanSettings[time].bpm)).size).toBe(4)
+    expect(new Set(times.map((time) => oceanSettings[time].melody.join())).size).toBe(4)
+    for (const time of times) {
+      const profile = profileFor({ ...reef, time })
+      expect(profile.bpm).toBeLessThan(settings[time].bpm)
+      expect(profile.melody).not.toEqual(settings[time].melody)
+      const music = { ...reef, time, progress: 1 }
+      const phrase = Array.from({ length: 128 }, (_, i) => notesAt(music, i))
+      expect(phrase.flat().every((note) => note.key >= 36 && note.key < 85)).toBe(true)
+      expect(phrase[0]).toEqual(notesAt(music, 128))
+    }
+    expect(profileFor({ ...mix, page: 'collections' })).toBe(settings.morning)
+  })
+
+  it('dört ilerleme eşiği yeni sesler ekler, Atlantis ilk ölçüde kristalle başlar', () => {
+    const bar = (progress: number) =>
+      Array.from({ length: 8 }, (_, i) => notesAt({ ...reef, progress }, i)).flat()
+    const counts = [0, 0.25, 0.5, 0.75, 1].map((progress) => bar(progress).length)
+    expect(counts.slice(1).every((count, i) => count > counts[i])).toBe(true)
+    expect(bar(0).some((note) => note.instrument === 'conch')).toBe(true)
+    expect(bar(0).some((note) => note.instrument === 'crystal')).toBe(false)
+    expect(notesAt({ ...reef, masterpiece: true }, 0).some((n) => n.instrument === 'crystal')).toBe(
+      true,
+    )
+  })
+})
+
 function fixture() {
   vi.useFakeTimers()
   const doc = Object.assign(new EventTarget(), { hidden: false })
   vi.stubGlobal('document', doc)
   const pitches: number[] = []
+  const ambientFrequencies: number[] = []
   const loopStart = vi.fn()
   const loopStop = vi.fn()
   const port = { connect: vi.fn(), disconnect: vi.fn() }
@@ -74,7 +116,7 @@ function fixture() {
     createOscillator: () => ({
       ...port,
       detune: param(),
-      frequency: param(),
+      frequency: { ...param(), setValueAtTime: (hz: number) => ambientFrequencies.push(hz) },
       setPeriodicWave: vi.fn(),
       stop: vi.fn(),
       start() {
@@ -83,7 +125,7 @@ function fixture() {
     }),
   })
   const score = new Score(ctx as unknown as AudioContext)
-  return { ctx, doc, score, pitches, loopStart, loopStop }
+  return { ctx, doc, score, pitches, ambientFrequencies, loopStart, loopStop }
 }
 
 describe('Müzik ve ortam sesinin yaşam döngüsü', () => {
@@ -117,6 +159,56 @@ describe('Müzik ve ortam sesinin yaşam döngüsü', () => {
     ctx.dispatchEvent(new Event('statechange'))
     expect(vi.getTimerCount()).toBe(0)
   })
+  it('deniz altında yalnızca kabarcıklar duyulur, karaya dönünce aynı döngüyle kuşlar gelir', () => {
+    const { ctx, score, ambientFrequencies, loopStart, loopStop } = fixture()
+    const coast: ScoreMix = { ...mix, page: 'collection', music: 0 }
+    score.update({ ...coast, ocean: true })
+    ctx.currentTime = 7
+    vi.advanceTimersToNextTimer()
+    expect(ambientFrequencies.length).toBeGreaterThanOrEqual(2)
+    expect(ambientFrequencies.every((hz) => hz > 500 && hz < 1500)).toBe(true)
+    ambientFrequencies.length = 0
+    score.update(coast)
+    ctx.currentTime++
+    vi.advanceTimersToNextTimer()
+    expect(ambientFrequencies).toHaveLength(3)
+    expect(ambientFrequencies.every((hz) => hz > 1600)).toBe(true)
+    expect(loopStart).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(1)
+    score.update({ ...coast, ambience: 0 })
+    expect(loopStop).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
+    score.dispose()
+  })
+
+  it('okyanustaki altı eserin notası kabuk açılırken kendi sırasıyla duyulur', () => {
+    const { ctx, score, pitches } = fixture()
+    score.update({ ...mix, ocean: true })
+    const slugs = ['denizanasi', 'mercan', 'kaplumbaga', 'ahtapot', 'balina', 'ejder']
+    const notes = slugs.map((slug) => {
+      pitches.length = 0
+      ctx.currentTime++
+      score.finish(windowIndex(slug, true))
+      return pitches[0]
+    })
+    expect(notes).toEqual(oceanSignature)
+    expect(new Set(notes).size).toBe(6)
+    expect(windowIndex('atlantis', true)).toBe(-1)
+    expect(windowIndex('balina')).toBe(-1)
+    expect(windowIndex('baykus')).toBe(4)
+    const hearOpening = (ocean?: boolean) => {
+      pitches.length = 0
+      ctx.currentTime += 3
+      score.reveal(ocean)
+      return pitches.slice(0, 12).filter((_, i) => i % 2 === 0)
+    }
+    expect(hearOpening()).toEqual(notes)
+    score.update({ ...mix, page: 'collections' })
+    expect(hearOpening(true)).toEqual(notes)
+    expect(hearOpening()).toEqual(signature)
+    score.dispose()
+  })
+
   it('her eserin özel notası Uyanış melodisinde aynı sırayla duyuluyor', () => {
     const { ctx, score, pitches } = fixture()
     score.update(mix)

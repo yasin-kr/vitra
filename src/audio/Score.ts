@@ -1,6 +1,7 @@
 import {
   notesAt,
-  settings,
+  oceanSignature,
+  profileFor,
   signature,
   type Instrument,
   type Note,
@@ -12,6 +13,7 @@ export type { ScoreMix } from './scoreMusic'
 // Each voice uses the browser's band-limited tables instead of running a
 // sample-generation loop on the UI thread while someone is dragging glass.
 const harmonics = {
+  conch: [1, 0.51, 0.29, 0.13, 0.031, 0.019],
   piano: [1, 0.52, 0.19, 0.055, 0.04, 0.011],
   hammer: [0.46, 0.74, 0.58, 0.33, 0.25, 0.13, 0.04, 0.055, 0.019],
   strings: [1, 0.36, 0.24, 0.13, 0.082, 0.059, 0.039, 0.025, 0.013],
@@ -79,6 +81,7 @@ export class Score {
   private barTime?: ScoreMix['time']
   private cueReady = 0
   private nextBird = 0
+  private nextBubbles = 0
   private disposed = false
 
   constructor(
@@ -103,6 +106,7 @@ export class Score {
     this.breeze.Q.value = -2
     this.breeze.connect(this.wind)
     this.waves = {
+      conch: wave(ctx, harmonics.conch),
       piano: wave(ctx, harmonics.piano),
       hammer: wave(ctx, harmonics.hammer),
       strings: wave(ctx, harmonics.strings),
@@ -115,6 +119,13 @@ export class Score {
 
   update(mix: ScoreMix) {
     if (this.disposed) return
+    if (!!mix.ocean !== !!this.mix?.ocean) {
+      // Don't wait for the next half-bar to submerge the outdoor wind.
+      const now = this.ctx.currentTime
+      this.breeze.frequency.cancelScheduledValues(now)
+      fade(this.breeze.frequency, mix.ocean ? 270 : 640, now, 0.34)
+      this.nextBubbles = now + 1.2
+    }
     this.mix = mix
     this.sync()
   }
@@ -130,14 +141,19 @@ export class Score {
     const playing = this.active()
     const music = playing ? mix.music : 0
     const ambience = playing ? mix.ambience : 0
-    const profile = settings[mix.time]
+    const profile = profileFor(mix)
     const room = mix.page === 'room'
     const game = mix.page === 'game'
     fade(this.music.gain, music * (game ? 0.82 : 1), now, music ? 0.19 : 0.012)
     fade(this.ambience.gain, ambience * (game ? 0.65 : 1), now, ambience ? 0.25 : 0.012)
-    fade(this.reflections.gain, room ? 0.45 : game ? 0.19 : 0.27, now, 0.74)
+    fade(
+      this.reflections.gain,
+      mix.ocean ? (room ? 0.58 : 0.39) : room ? 0.45 : game ? 0.19 : 0.27,
+      now,
+      0.74,
+    )
     fade(this.colour.frequency, profile.brightness * (room ? 0.84 : 1), now, 1.2)
-    fade(this.wind.gain, profile.breeze * (room ? 0.038 : 0.061), now, 1)
+    fade(this.wind.gain, profile.breeze * (mix.ocean ? 0.084 : room ? 0.038 : 0.061), now, 1)
     if (music && !this.room.buffer) this.room.buffer = noise(this.ctx, true)
     if (ambience && !this.loop) {
       this.air ??= noise(this.ctx, false)
@@ -176,13 +192,26 @@ export class Score {
     // Let the current harmony resolve before changing key voicing or tempo.
     // The ambience, low-pass and scene gains are already fading in sync().
     if (!this.barTime || this.step % 8 === 0) this.barTime = mix.time
+    const arrangement = this.barTime === mix.time ? mix : { ...mix, time: this.barTime }
     if (mix.music) {
-      const arrangement = this.barTime === mix.time ? mix : { ...mix, time: this.barTime }
       for (const note of notesAt(arrangement, this.step)) this.play(note, at, this.backing)
     }
-    if (mix.ambience) {
+    if (mix.ambience && mix.ocean) {
+      // One filtered stereo bed for both shore and reef. A changing cutoff
+      // gives each swell a different crest without another loop or timer.
+      if (this.step % 4 === 0) {
+        const crest = this.step % 8 === 0
+        const cutoff = crest ? 420 : 145
+        fade(this.breeze.frequency, cutoff * (0.8 + Math.random() * 0.42), at, crest ? 0.92 : 1.6)
+      }
+      if (at >= this.nextBubbles) {
+        this.bubbles(at)
+        this.nextBubbles = at + 8 + Math.random() * 12
+      }
+    } else if (mix.ambience) {
       const daylight = mix.time === 'day' || mix.time === 'morning'
-      const outdoors = mix.page === 'home' || mix.page === 'collection'
+      const outdoors =
+        mix.page === 'home' || mix.page === 'collection' || mix.page === 'collections'
       if (this.step % 4 === 0) {
         const cutoff = mix.page === 'room' ? 260 : outdoors ? 960 : 480
         fade(this.breeze.frequency, cutoff * (0.63 + Math.random() * 0.67), at, 1.3)
@@ -192,7 +221,7 @@ export class Score {
         this.nextBird = at + (mix.time === 'morning' ? 14 : 31) + Math.random() * 24
       }
     }
-    const beat = 30 / settings[this.barTime].bpm
+    const beat = 30 / profileFor(arrangement).bpm
     this.next = at + beat * (this.step % 2 ? 0.978 : 1.022)
     this.step++
     this.timer = setTimeout(this.tick, Math.max(40, (this.next - now - 0.22) * 1000))
@@ -214,6 +243,26 @@ export class Score {
       this.sources.delete(source)
     }
     return { source, envelope: volume.gain }
+  }
+
+  private bubbles(at: number) {
+    const pan = Math.random() * 1.2 - 0.6
+    const base = 530 + Math.random() * 330
+    const count = Math.random() > 0.5 ? 3 : 2
+    let t = at
+    for (let i = 0; i < count; i++) {
+      const { source, envelope } = this.voice(this.ambience, pan + 0.08 * i)
+      const hz = base * (1 + 0.19 * i + Math.random() * 0.25)
+      const length = 0.11 + Math.random() * 0.06
+      source.frequency.setValueAtTime(hz, t)
+      source.frequency.exponentialRampToValueAtTime(hz * 1.22, t + length * 0.45)
+      envelope.setValueAtTime(0, t)
+      envelope.linearRampToValueAtTime(0.013 / (1 + i * 0.4), t + 0.011)
+      envelope.exponentialRampToValueAtTime(0.00001, t + length)
+      source.start(t)
+      source.stop(t + length)
+      t += 0.082 + Math.random() * 0.21
+    }
   }
 
   private bird(at: number) {
@@ -254,7 +303,17 @@ export class Score {
       source.setPeriodicWave(this.waves[table])
       source.frequency.value = hz * ratio
       envelope.setValueAtTime(0, start)
-      if (bowed) {
+      if (table === 'conch') {
+        // A round, breath-led bass with a small pitch scoop and a long swell.
+        // The second and third partials carry its pitch on phone speakers.
+        source.detune.setValueAtTime(-10, start)
+        source.detune.linearRampToValueAtTime(1.5, start + 0.3)
+        source.detune.linearRampToValueAtTime(-3, start + length)
+        envelope.linearRampToValueAtTime(volume * 0.8, start + 0.21)
+        envelope.linearRampToValueAtTime(volume, start + length * 0.31)
+        envelope.linearRampToValueAtTime(volume * 0.61, start + length * 0.64)
+        envelope.linearRampToValueAtTime(0, start + length)
+      } else if (bowed) {
         const peak = start + length * 0.33
         source.detune.setValueAtTime(-3, start)
         source.detune.linearRampToValueAtTime(2, peak)
@@ -280,7 +339,7 @@ export class Score {
     if (instrument === 'crystal') tone('crystal', 2.708, level * 0.16, seconds * 0.32, -0.18)
   }
 
-  private flourish(full: boolean, index: number) {
+  private flourish(full: boolean, index: number, ocean = this.mix?.ocean) {
     const now = this.ctx.currentTime
     if (!this.active() || !this.mix?.music || now < this.cueReady) return
     // Repeated taps must not stack multiple copies of the entire fanfare.
@@ -298,6 +357,25 @@ export class Score {
     duck.cancelScheduledValues(now)
     fade(duck, 0.19, now, 0.12)
     fade(duck, 1, start + (full ? 3.3 : 1.48), 0.68)
+    if (ocean) {
+      if (full) {
+        const timing = [0, 0.24, 0.53, 0.96, 1.31, 1.72]
+        oceanSignature.forEach((key, i) =>
+          cue('crystal', key, timing[i], 0.145, 4.2, i % 2 ? 0.25 : -0.25),
+        )
+        cue('conch', 39, 0, 0.08, 3.7, -0.11)
+        cue('strings', 46, 0.09, 0.051, 3.2, 0.25)
+        ;[63, 68, 70, 73, 75].forEach((key, i) =>
+          cue('harp', key, 1.82 + i * 0.124, 0.078, 3.3, 0.1 * (i - 2)),
+        )
+      } else {
+        cue('crystal', oceanSignature[index] ?? 75, 0, 0.183, 4.9, 0)
+      }
+      const resolution = full ? 2.31 : 0.19
+      cue('harp', 39, resolution, 0.108, 4.3, -0.25)
+      cue('conch', 58, resolution, 0.053, 3.5, 0.16)
+      return
+    }
     if (full) {
       const timing = [0, 0.23, 0.431, 0.644, 1.018, 1.354]
       signature.forEach((key, i) =>
@@ -321,8 +399,8 @@ export class Score {
     this.flourish(false, index)
   }
 
-  reveal() {
-    this.flourish(true, 0)
+  reveal(ocean?: boolean) {
+    this.flourish(true, 0, ocean)
   }
 
   dispose() {

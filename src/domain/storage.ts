@@ -1,5 +1,5 @@
 import { isWon, makeGame, place, type GameState } from './game'
-import { allArtworks, isMode, levelFor, type Mode } from './level'
+import { allArtworks, isMasterpiece, isMode, levelFor, type Mode } from './level'
 
 // The tutorial and its nine-piece version still share the original butterfly save.
 const progressKey = (mode: Mode) => `vitra.${levelFor(mode).id}.v1`
@@ -35,8 +35,9 @@ function restore(record: unknown, mode: Mode): GameState | null {
   if (!equalArrays(slots, state.slots) || !equalArrays(remaining, state.remaining)) return null
   if (isWon(state)) return state
   if (typeof selected !== 'number' || !state.slots.includes(selected)) return null
-  if (n === 20 && previewed === true) state.previewed = true
-  if (n !== 20 && typeof guided === 'number' && state.slots.includes(guided)) state.guided = guided
+  if (isMasterpiece(n) && previewed === true) state.previewed = true
+  if (!isMasterpiece(n) && typeof guided === 'number' && state.slots.includes(guided))
+    state.guided = guided
   return { ...state, selected }
 }
 

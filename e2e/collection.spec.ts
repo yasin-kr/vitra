@@ -46,6 +46,7 @@ test('Altı eser serbestçe açılır ve son vitray koleksiyon yenilenince devam
   await page.goto('./')
   await page.locator('#collections').click()
   await expect(page).toHaveURL((url) => url.searchParams.get('sayfa') === 'koleksiyonlar')
+  await page.locator('#catalog-garden').click()
   const gallery = page.locator('#collection')
   await expect(gallery).toBeVisible()
   await expect(gallery.locator('h1')).toContainText('Işığın İzinde')
@@ -111,6 +112,7 @@ test('Galeride biten eseri görmek tekrar oyununu ve son oynanan vitrayı deği�
   await expect(page.locator('#g0')).toBeVisible()
   await page.locator('#artwork').click()
   await page.locator('#back-home').click()
+  await page.locator('#catalog-back').click()
   await page.locator('#my-gallery').click()
   await expect(page.locator('#personal-gallery [id^="view-"]')).toHaveCount(1)
   await expect(page.locator('#gallery-empty')).toBeHidden()
@@ -127,6 +129,7 @@ test('Galeride biten eseri görmek tekrar oyununu ve son oynanan vitrayı deği�
   await expect(page.locator('.socket')).toHaveCount(11)
   await page.locator('#artwork').click()
   await page.locator('#collections').click()
+  await page.locator('#catalog-garden').click()
   await page.locator('#open-tavus').click()
   await expect(page.locator('#g0')).toBeVisible()
   await expect(page.locator('.socket')).toHaveCount(17)
@@ -150,6 +153,7 @@ test('Galeride iki tamamlanmış eser arasında geçilir ve tarayıcının geri 
     await expect(page.locator('#personal-gallery')).toBeVisible()
     if (mode === 10) {
       await page.getByRole('button', { name: 'Koleksiyonlara git' }).click()
+      await page.locator('#catalog-garden').click()
       await page.locator('#open-koi').click()
     }
   }

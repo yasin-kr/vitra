@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type Dispatch } from 'react'
 import { useTextureSize } from './artwork'
 import { createCredits } from '../domain/credits'
-import { isWon, levelFor, type GameState } from '../domain'
+import { isMasterpiece, albums, isWon, levelFor, type GameState } from '../domain'
 import type { GlassAudio } from '../audio/GlassAudio'
 
 export type Stage = 'loading' | 'preview' | 'scatter' | 'play' | 'recall'
@@ -13,12 +13,13 @@ export function useAssistance(
   game: GameState,
   stage: Stage,
   playing: boolean,
-  unlocked: boolean,
+  gardenReady: boolean,
+  oceanReady: boolean,
   sound: GlassAudio,
   dispatch: Dispatch<AssistanceAction>,
 ) {
   const { id, slug } = levelFor(game.n)
-  const masterpiece = game.n === 20
+  const masterpiece = isMasterpiece(game.n)
   const size = useTextureSize(playing ? slug : undefined)
   const waiting = stage === 'loading' && (!size || size === 'missing')
   const kind = masterpiece ? 'recall' : 'hint'
@@ -29,8 +30,9 @@ export function useAssistance(
   const offerAd = credits.canWatch && remaining === 0
   useEffect(() => {
     // Also covers collections completed before the reward system existed.
-    if (unlocked) credits.awardCollection('isigin-izinde')
-  }, [unlocked, credits])
+    if (gardenReady) credits.awardCollection(albums.garden.id)
+    if (oceanReady) credits.awardCollection(albums.ocean.id)
+  }, [gardenReady, oceanReady, credits])
 
   useEffect(() => {
     if (!playing || stage === 'play') return

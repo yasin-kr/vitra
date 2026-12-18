@@ -11,6 +11,7 @@ import './styles/transitions.css'
 import './styles/finale.css'
 import './styles/environment.css'
 import './styles/settings.css'
+import './styles/catalog.css'
 import { startOffline } from './game/offline'
 
 createRoot(document.getElementById('root')!).render(

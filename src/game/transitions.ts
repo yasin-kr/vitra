@@ -20,10 +20,14 @@ function canAnimate() {
 function glass(page: Page, slug: string) {
   const selector = {
     home: '#home .glass-disk',
+    collections: '#catalog',
     collection: '#open-' + slug + ' .glass-disk',
     gallery: '#view-' + slug + ' .glass-disk',
     viewer: '#viewer .view-print',
-    room: slug === 'hayat' ? '#iris .sun-gate' : '#pane-' + slug + ' .room-glass',
+    room:
+      slug === 'hayat' || slug === 'atlantis'
+        ? '#iris .sun-gate'
+        : '#pane-' + slug + ' .room-glass',
     game: '#medallion',
   }
   return document.querySelector(selector[page])
@@ -62,7 +66,7 @@ export function settleTransition(): void {
   pending = undefined
   if (!journey || !canAnimate()) return
   const { origin, to, slug, arrival } = journey
-  const root = document.querySelector('#app, #album, #lobby, #light-room')
+  const root = document.querySelector('#app, #album, #lobby, #catalog, #light-room')
   if (!root) return
 
   const target = visible(origin) ? glass(to, slug) : null

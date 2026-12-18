@@ -3,7 +3,13 @@ import { particles, type Quality } from '../game/environment'
 
 const pixelBudget = { low: 420_000, medium: 840_000, high: 1_680_000 }
 
-export const Atmosphere = memo(function Atmosphere({ scenic = false }: { scenic?: boolean }) {
+export const Atmosphere = memo(function Atmosphere({
+  scenic = false,
+  marine = false,
+}: {
+  scenic?: boolean
+  marine?: boolean
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
@@ -75,7 +81,7 @@ export const Atmosphere = memo(function Atmosphere({ scenic = false }: { scenic?
   }, [])
   return (
     <>
-      <div className={scenic ? 'backdrop scenic' : 'backdrop'} />
+      <div className={scenic ? 'backdrop scenic' : marine ? 'backdrop marine' : 'backdrop'} />
       <div className="rays" />
       <svg className="grain" aria-hidden="true">
         <defs>

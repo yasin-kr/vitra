@@ -6,6 +6,13 @@ import { Definitions } from './Glass'
 import { Icon } from './Icon'
 
 const light: Record<CollectionMode, string> = {
+  8: '#ff74de',
+  11: '#ff8154',
+  13: '#53f3a5',
+  15: '#ff9a54',
+  17: '#49d5ff',
+  19: '#ffce45',
+  22: '#ffd86f',
   9: '#e7924a',
   10: '#ff9892',
   12: '#4f9efc',
@@ -106,10 +113,10 @@ export function Gallery({ ui }: { ui: GameController }) {
         <Leaves />
       </div>
       <div className="collection-title">
-        <div className="eyebrow">KOLEKSİYON 01</div>
+        <div className="eyebrow">KOLEKSİYON {ui.ocean ? '02' : '01'}</div>
         <div className="title-line">
           <Filigree />
-          <h1>Işığın İzinde</h1>
+          <h1>{ui.album.title}</h1>
           <Filigree />
         </div>
         <div id="collection-progress" aria-live="polite">

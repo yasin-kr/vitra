@@ -1,14 +1,18 @@
-# VİTRA · Işığın İzinde
+# VİTRA · Işığın İzinde ve Okyanusun Kalbi
 
 [Ana sayfa](https://yasin-kr.github.io/vitra/) · [Koleksiyonlar](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar) · [Işık Odası](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi) · [Galerim](https://yasin-kr.github.io/vitra/?sayfa=galerim)
 
+**Koleksiyonlar** ekranında kapak resmine dokunarak altı esere ulaşabilirsin. İki koleksiyona istediğin sırada başlayabilirsin. Gökyüzü Atlası gelecek bir koleksiyonun kapak önizlemesidir.
+
+[Okyanusun Kalbi](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar&koleksiyon=okyanusun-kalbi) · [Su altındaki Işık Odası](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi&koleksiyon=okyanusun-kalbi) · [Işığın İzinde](https://yasin-kr.github.io/vitra/?sayfa=koleksiyonlar&koleksiyon=isigin-izinde)
+
 **Kaldığın yerden devam et** en son üzerinde çalıştığın yarım vitrayı açar. Yarım kalan eser yoksa ilk eksik vitrayı önerir. İlk altı eser bitince Işık Odası’na, gizli vitrayı da tamamladığında galerine geçebilirsin.
 
-**Işık Odası** altı ana vitrayın ilerlemesini gösterir. Soluk pencereden bulmacaya başla veya kaldığın yerden devam et. Tamamlanan pencereye dokunarak vitraya yakından bak. Altıncı eserden sonra üstteki kapak açılır. Gizli Hayat Ağacı bulmacasını başlatmak için bu pencereye dokun. Sağdaki ok ışık gösterisini yeniden oynatır. Oyunun ses ayarı açılış melodisini de kontrol eder.
+**Işık Odası** altı ana vitrayın ilerlemesini gösterir. Soluk pencereden bulmacaya başla veya kaldığın yerden devam et. Tamamlanan pencereye dokunarak vitraya yakından bak. Altıncı eserden sonra üstteki kapak açılır. Işığın İzinde için Hayat Ağacı, Okyanusun Kalbi için Kayıp Atlantis açılır. Okyanus odasında her vitray kendi deniz kabuğunu yakar ve istiridye biraz daha açılır. Altıncı vitrayda şehri ortaya çıkaran ışık gösterisi başlar. Sağdaki ok ışık gösterisini yeniden oynatır. Oyunun ses ayarı açılış melodisini de kontrol eder.
 
 **Galerim** yalnızca tamamladığın vitrayları gösterir. Eseri büyütmek için üzerine dokun. Işığı parmağınla veya farenle gezdir. Birden fazla eser varsa oklarla aralarında geçiş yapabilirsin. Galeride gezinmek kaldığın yeri değiştirmez. Üç parçalık eğitim galerine eklenmez.
 
-Üyelik gerektirmeyen Türkçe vitray bulmacası. Altı eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. Normal vitraylarda İpucu düğmesi veya H tuşu seçili camın ve yuvasının kenarlarını birlikte aydınlatır. Camı çevirsen veya başka birini seçsen bile işaretli cam yerleşene kadar ışık kalır.
+Üyelik gerektirmeyen Türkçe vitray bulmacası. On iki ana eserden istediğini seç. Her dokunuş camı çeyrek tur döndürür. Doğru açıdaki camı sürükleyerek veya yuvasına dokunarak yerleştir. Klavyede Tab ile bir camı seçip Enter ile döndürebilirsin. Normal vitraylarda İpucu düğmesi veya H tuşu seçili camın ve yuvasının kenarlarını birlikte aydınlatır. Camı çevirsen veya başka birini seçsen bile işaretli cam yerleşene kadar ışık kalır.
 
 | Eser | Parça sayısı |
 | --- | --- |
@@ -19,24 +23,31 @@
 | [Kutup Baykuşu](https://yasin-kr.github.io/vitra/?eser=baykus) | 16 |
 | [Tavus Kuşu](https://yasin-kr.github.io/vitra/?eser=tavus) | 18 |
 | [Hayat Ağacı](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi) | 20 · altı ana vitray tamamlandığında açılır |
+| [Denizanası](https://yasin-kr.github.io/vitra/?eser=denizanasi) | 8 |
+| [Mercan Resifi](https://yasin-kr.github.io/vitra/?eser=mercan) | 11 |
+| [Deniz Kaplumbağası](https://yasin-kr.github.io/vitra/?eser=kaplumbaga) | 13 |
+| [Ahtapot](https://yasin-kr.github.io/vitra/?eser=ahtapot) | 15 |
+| [Mavi Balina](https://yasin-kr.github.io/vitra/?eser=balina) | 17 |
+| [Deniz Ejderi](https://yasin-kr.github.io/vitra/?eser=ejder) | 19 |
+| [Kayıp Atlantis](https://yasin-kr.github.io/vitra/?sayfa=isik-odasi&koleksiyon=okyanusun-kalbi) | 22 · altı okyanus vitrayıyla açılır |
 
 Her eserin kaydı ayrıdır. Sol üstteki ok geldiğin ekrana döner. VİTRA logosuyla ana sayfaya geçebilirsin. Üç parçalık eğitimden sonra dokuz parçalık Kelebek Bahçesi açılır. Tam boy vitraylar için kazanılan rozetler tekrar oynarken korunur. Altı rozeti de kazandığında koleksiyon tamamlanır.
 
-### Hayat Ağacı ve haklar
+### Hayat Ağacı, Kayıp Atlantis ve haklar
 
-Gizli şaheser ilk açıldığında tamamlanmış vitray 5 saniye görünür. Ardından 20 cam da ayrılır ve boş çerçeve kalır. İlk camı hafızandan yerleştir. Her doğru hamle, yerleşen camla ortak kenarı bulunan boş yuvaları açar. **Hatırla** vitrayın tamamını 2 saniyeliğine gösterir. Bu bulmacada 3 ücretsiz Hatırla hakkı vardır. İpucu ve Geri al kapalıdır.
+Gizli şaheser ilk açıldığında tamamlanmış vitray 5 saniye görünür. Ardından eserin tüm camları ayrılır ve boş çerçeve kalır. İlk camı hafızandan yerleştir. Her doğru hamle, yerleşen camla ortak kenarı bulunan boş yuvaları açar. **Hatırla** vitrayın tamamını 2 saniyeliğine gösterir. Her gizli eserde ayrı ayrı 3 ücretsiz Hatırla hakkı vardır. İpucu ve Geri al kapalıdır.
 
-Her normal vitrayda 3 ücretsiz ipucu bulunur. Kelebek Bahçesi eğitimi ile tam vitray aynı sayacı kullanır. İlk yönlendirme ücretsizdir. Altı ana vitrayı ilk kez tamamladığında normal vitraylar arasında kullanabileceğin toplam 2 ek ipucu kazanırsın. Önce eserin kendi hakları, ardından ortak haklar kullanılır. Eski kayıtlarında koleksiyonu tamamladıysan ödül otomatik tanımlanır. Bir eseri yeniden oynamak haklarını yenilemez.
+Her normal vitrayda 3 ücretsiz ipucu bulunur. Kelebek Bahçesi eğitimi ile tam vitray aynı sayacı kullanır. İlk yönlendirme ücretsizdir. Her koleksiyonun altı ana vitrayını ilk kez tamamladığında normal vitraylar arasında kullanabileceğin toplam 2 ek ipucu kazanırsın. Önce eserin kendi hakları, ardından ortak haklar kullanılır. Eski kayıtlarında koleksiyonu tamamladıysan ödül otomatik tanımlanır. Bir eseri yeniden oynamak haklarını yenilemez.
 
 İlerleme, haklar ve ses tercihleri aynı cihaz, tarayıcı ve alan adında tutulur. Site verilerini silmek kayıtları da siler. Önceki sürümlerin kayıtları ve tamamlanma rozetleri korunur.
 
-## Atmosfer ve ayarlar · 0.8.0
+## Atmosfer ve ayarlar · 0.9.0
 
 Sağ üstteki düğmeden ses, titreşim, efektler ve çevrimdışı indirme açılır. Müzik ilk dokunuşla başlar. Sabah 06.00, gündüz 10.00, akşam 17.00 ve gece 21.00 itibarıyla cihazın yerel saatine göre müzik ve ışık değişir. Piyano, yaylılar, arp, kristal ve ortam canlı olarak Web Audio ile üretilir. Cam temaslarında dokuz gerçek WAV kaydı kullanılır. Müzik, ortam ve camların seviyeleri ayrı saklanır. Titreşim yalnızca desteklenen cihazlarda görünür.
 
-İlerlemeyle yeni müzik katmanları eklenir. Bir vitray tamamlandığında o eserin notası çalınır. Altı pencere açıldığında Işık Odası aynı notaları Uyanış melodisinde birleştirir. Son camdan sonraki ışık gösterisi dokunmayla veya Geç düğmesiyle atlanabilir. Hareket azaltma tercihi desteklenir.
+İlerlemeyle yeni müzik katmanları eklenir. Bir vitray tamamlandığında o eserin notası çalınır. Altı pencere açıldığında Işık Odası aynı notaları koleksiyona göre Uyanış veya Gelgit melodisinde birleştirir. Okyanus için günün saatine uyarlanan dört düzenleme, su akıntıları ve kabarcıklar kullanılır. Son camdan sonraki ışık gösterisi dokunmayla veya Geç düğmesiyle atlanabilir. Hareket azaltma tercihi desteklenir.
 
-Efekt kalitesi otomatik modda cihaz kapasitesine ve kare hızına göre düşebilir. Düşük, orta ve yüksek seçenekleri sabitlenebilir. **Çevrimdışı oyun** bölümünde İndir ile ilk koleksiyonu cihazda sakla. Kaldır düğmesi ilerlemeyi silmez. Tarayıcı, alan gerektiğinde çevrimdışı dosyaları temizleyebilir. Hizmet çalışanı üretim derlemesinde HTTPS veya localhost üzerinde çalışır. Çevrimdışı testi için `npm run build` ve ardından `npm run preview` kullan.
+Efekt kalitesi otomatik modda cihaz kapasitesine ve kare hızına göre düşebilir. Düşük, orta ve yüksek seçenekleri sabitlenebilir. **Çevrimdışı oyun** bölümünde İndir ile iki koleksiyonu cihazda sakla. Eski paket kimliği korunduğu için daha önce indirilen görseller tekrar kullanılabilir. Kaldır düğmesi ilerlemeyi silmez. Tarayıcı, alan gerektiğinde çevrimdışı dosyaları temizleyebilir. Hizmet çalışanı üretim derlemesinde HTTPS veya localhost üzerinde çalışır. Çevrimdışı testi için `npm run build` ve ardından `npm run preview` kullan.
 
 ## Geliştirme
 
@@ -97,7 +108,7 @@ GitHub Pages için hedef depo `yasin-kr/vitra`. Deponun Pages ayarlarında yayı
 
 ## Varlıklar
 
-Kelebek görseli VİTRA konsept çalışmasından gelir. Diğer beş ana vitray ve gizli Hayat Ağacı bu oyun için üretildi. Kartlar 320 piksel, ana önizlemeler 540 piksel genişliğindedir. Tam boy WebP dokular seçildiğinde yüklenir. Ağ uygunsa son çeyrekte sıradaki olası eser hazırlanır. PNG, TTF ve eski Uyanış MP3 kaynakları depoda saklanır, üretim çıktısına konmaz. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
+Kelebek görseli VİTRA konsept çalışmasından gelir. Diğer on bir ana vitray, Hayat Ağacı ve Kayıp Atlantis bu oyun için üretildi. Kartlar 320 piksel, ana önizlemeler 540 piksel genişliğindedir. Tam boy WebP dokular seçildiğinde yüklenir. Ağ uygunsa son çeyrekte sıradaki olası eser hazırlanır. PNG, TTF ve eski Uyanış MP3 kaynakları depoda saklanır, üretim çıktısına konmaz. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
 
 ### Ses kayıtları
 

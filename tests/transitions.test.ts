@@ -26,7 +26,7 @@ function screenFixture() {
     }),
   })
   const root = { animate: vi.fn(animate), querySelectorAll: () => [] }
-  const nodes = new Map<string, unknown>([['#app, #album, #lobby, #light-room', root]])
+  const nodes = new Map<string, unknown>([['#app, #album, #lobby, #catalog, #light-room', root]])
   const doc = Object.assign(new EventTarget(), {
     documentElement: { dataset, animate },
     querySelector: (selector: string) => nodes.get(selector),

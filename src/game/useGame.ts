@@ -6,8 +6,10 @@ import { pulse, readMix, storeMix, type MixControls } from '../audio/preferences
 import { GlassAudio } from '../audio/GlassAudio'
 import {
   allArtworks,
-  bonus as secret,
-  collection,
+  albums,
+  albumFor,
+  isMasterpiece,
+  type Album,
   hasCompleted,
   hasProgress,
   recentArtworkIds,
@@ -54,7 +56,7 @@ type Action =
   | { type: 'resume'; session: Session }
 
 function init(game: GameState, completed = false): Session {
-  const stage = game.n === 20 && !isWon(game) && !hasProgress(game) ? 'loading' : 'play'
+  const stage = isMasterpiece(game.n) && !isWon(game) && !hasProgress(game) ? 'loading' : 'play'
   return { game, completed, history: [], stage, last: null, notice: '' }
 }
 function update(s: Session, a: Action): Session {
@@ -73,7 +75,7 @@ function update(s: Session, a: Action): Session {
         firstWin: !s.completed && next.n !== 3 && isWon(next),
         stage: 'play',
         last: seat ? a.id : null,
-        history: game.n === 20 ? [] : [...history.slice(-79), game],
+        history: isMasterpiece(game.n) ? [] : [...history.slice(-79), game],
         notice:
           !seat && !turnsNeeded(next, a.id) && game.n === 3
             ? 'Yönü doğru. Şimdi yerine sürükle.'
@@ -81,7 +83,7 @@ function update(s: Session, a: Action): Session {
       }
     }
     case 'stage':
-      if (game.n !== 20 || isWon(game)) return s
+      if (!isMasterpiece(game.n) || isWon(game)) return s
       return {
         ...s,
         stage: a.stage,
@@ -89,7 +91,7 @@ function update(s: Session, a: Action): Session {
         game: game.previewed ? game : { ...game, previewed: true },
       }
     case 'hint':
-      if (game.n === 20 || game.selected === null) return s
+      if (isMasterpiece(game.n) || game.selected === null) return s
       return { ...s, game: { ...game, guided: game.selected }, notice: '' }
     case 'message':
       return { ...s, notice: a.text }
@@ -97,7 +99,7 @@ function update(s: Session, a: Action): Session {
       return { ...s, notice: '' }
     case 'undo': {
       const previous = history.at(-1)
-      if (!previous || game.n === 20) return s
+      if (!previous || isMasterpiece(game.n)) return s
       // Undo only the move. Do not spend a second credit or silently switch the highlighted pair.
       const guided =
         game.guided !== undefined && previous.slots.includes(game.guided)
@@ -110,7 +112,7 @@ function update(s: Session, a: Action): Session {
     case 'restart': {
       const fresh = makeGame(a.mode)
       // Resetting a work in progress must not bypass the limited recall action.
-      if (a.mode === 20 && !isWon(game) && hasProgress(game)) fresh.previewed = true
+      if (isMasterpiece(a.mode) && !isWon(game) && hasProgress(game)) fresh.previewed = true
       return init(fresh, s.completed)
     }
   }
@@ -135,10 +137,7 @@ export function useGame() {
   const [saved] = useState(() => loadGame())
   const [album, setAlbum] = useState(readAlbum)
   const [screen, setScreen] = useState(() =>
-    accessibleScreen(
-      readScreen(),
-      collection.every(({ id }) => album.get(id)!.completed),
-    ),
+    accessibleScreen(readScreen(), (id) => album.get(id)!.completed),
   )
   const [roomArrival, setRoomArrival] = useState<string>()
   useEffect(() => {
@@ -159,12 +158,83 @@ export function useGame() {
   const [audioOn, setSound] = useState(saved.audioOn)
   const [sound] = useState(() => new GlassAudio())
   const { game, history, stage, notice, last } = s
+  const level = levelFor(game.n)
+  function work(art: LevelSpec) {
+    const { game, completed } = playing && level.id === art.id ? s : album.get(art.id)!
+    return {
+      art,
+      game,
+      completed,
+      started: hasProgress(game),
+      training: game.n === 3,
+      solved: isWon(game),
+    }
+  }
+
+  function describe(key: Album) {
+    const spec = albums[key]
+    const works = spec.works.map(work)
+    const bonus = work(spec.bonus)
+    const unlocked = works.every((w) => w.completed)
+    const available = unlocked ? [...works, bonus] : works
+    return {
+      ...spec,
+      key,
+      works,
+      bonus,
+      unlocked,
+      available,
+      lit: works.filter((w) => w.completed).length,
+    }
+  }
+  const catalog = { garden: describe('garden'), ocean: describe('ocean') }
+  const available = [...catalog.garden.available, ...catalog.ocean.available]
+  const finished = available.filter((w) => w.completed)
+  function resume(list: typeof available) {
+    return (
+      recent.map((id) => list.find((w) => w.art.id === id && w.started)).find(Boolean) ??
+      list.find((w) => w.started)
+    )
+  }
+  const continuing = resume(available)
+  const lastAlbum = albumFor(level)
+  const suggested = continuing
+    ? albumFor(continuing.art)
+    : catalog[lastAlbum].bonus.completed &&
+        !catalog[lastAlbum === 'garden' ? 'ocean' : 'garden'].bonus.completed
+      ? lastAlbum === 'garden'
+        ? 'ocean'
+        : 'garden'
+      : lastAlbum
+  const key = 'art' in screen ? albumFor(screen.art) : (screen.album ?? suggested)
+  const active = catalog[key]
+  const ocean = key === 'ocean'
+  const { works, bonus, unlocked } = active
+  const featured = resume(active.available) ?? works.find((w) => !w.completed)
+  const assistance = useAssistance(
+    game,
+    stage,
+    playing,
+    catalog.garden.unlocked,
+    catalog.ocean.unlocked,
+    sound,
+    dispatch,
+  )
   const environment = useEnvironment()
   const [mix, adjustMix] = useState(readMix)
   const { time } = environment
   const progress = playing ? game.placed.length / game.n : 0
-  const masterpiece = playing && game.n === 20
+  const masterpiece = playing && isMasterpiece(game.n)
+  useNextArtwork(
+    playing && game.n !== 3 && !masterpiece && progress >= 0.75
+      ? (works.find((w) => w.art.id !== level.id && !w.completed)?.art.slug ??
+          (!bonus.completed ? bonus.art.slug : undefined))
+      : undefined,
+  )
+  useRoomPreview(playing && game.n !== 3 && isWon(game), ocean)
   const page = screen.page
+  const oceanMix =
+    ocean && (page === 'room' || page === 'game' || page === 'viewer' || page === 'collection')
   function setMix(change: Partial<MixControls>) {
     adjustMix((old) => ({ ...old, ...change }))
   }
@@ -179,10 +249,18 @@ export function useGame() {
   useEffect(() => storeMix(mix), [mix])
   useEffect(() => {
     sound.setMix(
-      { page, time, progress, masterpiece, music: mix.music / 100, ambience: mix.ambience / 100 },
+      {
+        page,
+        time,
+        progress,
+        masterpiece,
+        ocean: oceanMix,
+        music: mix.music / 100,
+        ambience: mix.ambience / 100,
+      },
       mix.effects / 100,
     )
-  }, [sound, page, time, progress, masterpiece, mix])
+  }, [sound, page, time, progress, masterpiece, oceanMix, mix])
   useEffect(() => {
     const activate = (event: Event) => {
       if (!(event.target instanceof Element && event.target.closest('#sound'))) sound.unlock()
@@ -195,7 +273,7 @@ export function useGame() {
     }
   }, [sound])
   function replayLight() {
-    sound.reveal()
+    sound.reveal(ocean)
   }
   useEffect(() => {
     if (!notice) return
@@ -225,45 +303,26 @@ export function useGame() {
     if (mix.effects === 0) {
       setMix({ effects: 75 })
       sound.setMix(
-        { page, time, progress, masterpiece, music: mix.music / 100, ambience: mix.ambience / 100 },
+        {
+          page,
+          time,
+          progress,
+          masterpiece,
+          ocean: oceanMix,
+          music: mix.music / 100,
+          ambience: mix.ambience / 100,
+        },
         0.75,
       )
     }
     sound.testSound()
   }
-  const level = levelFor(game.n)
-  function work(art: LevelSpec) {
-    const { game, completed } = playing && level.id === art.id ? s : album.get(art.id)!
-    return {
-      art,
-      game,
-      completed,
-      started: hasProgress(game),
-      training: game.n === 3,
-      solved: isWon(game),
-    }
-  }
-  const works = collection.map(work)
-  const unlocked = works.every((w) => w.completed)
-  const assistance = useAssistance(game, stage, playing, unlocked, sound, dispatch)
-  const bonus = work(secret)
-  useNextArtwork(
-    playing && game.n !== 3 && game.n !== 20 && progress >= 0.75
-      ? (works.find((w) => w.art.id !== level.id && !w.completed)?.art.slug ??
-          (!bonus.completed ? bonus.art.slug : undefined))
-      : undefined,
-  )
-  useRoomPreview(playing && game.n !== 3 && isWon(game))
-  const available = unlocked ? [...works, bonus] : works
-  const finished = available.filter((item) => item.completed)
-  const resumed =
-    recent.map((id) => available.find((w) => w.art.id === id && w.started)).find(Boolean) ??
-    available.find((w) => w.started)
-  const featured = resumed ?? works.find((item) => !item.completed)
   const navigate = useCallback(
     (request: Screen) => {
-      const target = accessibleScreen(request, unlocked)
       const current = levelFor(s.game.n)
+      const target = accessibleScreen(request, (id) =>
+        playing && current.id === id ? s.completed : album.get(id)!.completed,
+      )
       const arriving =
         target.page === 'room' &&
         playing &&
@@ -288,7 +347,7 @@ export function useGame() {
       setScreen(target)
       window.scrollTo(0, 0)
     },
-    [s, album, playing, unlocked, audioOn, screen],
+    [s, album, playing, audioOn, screen],
   )
   useEffect(() => {
     const back = () => navigate(readScreen())
@@ -300,7 +359,7 @@ export function useGame() {
     navigate(target)
   }
   function openArtwork(art: LevelSpec) {
-    if (art.mode === 20 && audioOn) sound.unlock()
+    if (isMasterpiece(art.mode) && audioOn) sound.unlock()
     const source: Menu =
       screen.page === 'viewer' || screen.page === 'game' ? screen.source : screen.page
     visit({ page: 'game', art, source })
@@ -315,22 +374,37 @@ export function useGame() {
       ? screen.source
       : screen.page === 'room'
         ? (screen.source ?? 'home')
-        : 'home'
+        : screen.page === 'collection'
+          ? 'collections'
+          : 'home'
   function goBack() {
-    if (!returnThroughHistory(parent)) visit({ page: parent }, true)
+    if (!returnThroughHistory(parent))
+      visit(
+        parent === 'room' || parent === 'collection'
+          ? { page: parent, album: key }
+          : { page: parent },
+        true,
+      )
+  }
+  function catalogRoom(album: Album) {
+    const target = catalog[album]
+    if (target.unlocked && !target.bonus.started && !target.bonus.completed)
+      sound.reveal(album === 'ocean')
+    visit({ page: 'room', album, source: 'collections' })
   }
   function goRoom() {
     if (screen.page === 'room') return
     if (
       unlocked &&
-      ((!bonus.started && !bonus.completed) || (playing && level.mode === 20 && isWon(game)))
+      ((!bonus.started && !bonus.completed) ||
+        (playing && isMasterpiece(level.mode) && isWon(game)))
     )
       replayLight()
     else if (playing && game.n !== 3 && isWon(game)) sound.play('finish')
     const source = screen.page === 'game' || screen.page === 'viewer' ? screen.source : screen.page
     if (source === 'room') return goBack()
     // On a win, replace the puzzle so Back leads to its originating menu.
-    visit({ page: 'room', source }, screen.page === 'game' || screen.page === 'viewer')
+    visit({ page: 'room', source, album: key }, screen.page === 'game' || screen.page === 'viewer')
   }
 
   function turn(id: number) {
@@ -345,7 +419,7 @@ export function useGame() {
     pulse(mix.haptics, final ? [15, 55, 24] : 13)
     if (final) {
       sound.play('finish', id)
-      sound.finish(allArtworks.findIndex((item) => item.id === level.id))
+      sound.finish(level.slug)
     }
     dispatch({ type: 'seat', id })
   }
@@ -367,7 +441,7 @@ export function useGame() {
     last,
     history,
     notice: notice || instructions(game, game.guided !== undefined),
-    collectionEarned: unlocked && game.n !== 20 && !!s.firstWin && last !== null,
+    collectionEarned: unlocked && !isMasterpiece(game.n) && !!s.firstWin && last !== null,
     level,
     screen,
     parent,
@@ -381,7 +455,12 @@ export function useGame() {
     finished,
     featured,
     goHome: () => visit({ page: 'home' }),
-    goCollection: () => visit({ page: 'collection' }),
+    goCollection: () => visit({ page: 'collections' }),
+    openCollection: (album: Album) => visit({ page: 'collection', album }),
+    catalogRoom,
+    catalog,
+    ocean,
+    album: active,
     goGallery: () => visit({ page: 'gallery' }),
     viewArtwork,
     openArtwork,

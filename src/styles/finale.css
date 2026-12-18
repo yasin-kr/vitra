@@ -1,7 +1,7 @@
 /* The completed artwork can also be reopened from a collection.
    Only a fresh placement should start the sweep or light the seams. */
 .won #board .shine::after,
-.won .hayat #board::before {
+.won .masterpiece #board::before {
   animation: none;
 }
 .won #end {

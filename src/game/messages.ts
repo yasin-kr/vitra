@@ -1,5 +1,12 @@
-import { turnsNeeded, type CollectionMode, type GameState } from '../domain'
+import { isMasterpiece, turnsNeeded, type CollectionMode, type GameState } from '../domain'
 const openings: Record<CollectionMode, string> = {
+  8: 'Denizanasının kıvrımlarını tamamla.',
+  11: 'Mercanların ve balıkların renklerini izle.',
+  13: 'Kabuğun üzerindeki desenleri eşleştir.',
+  15: 'Ahtapotun kollarını takip et.',
+  17: 'Dalgaların çizgilerini birleştir.',
+  19: 'Altın yüzgeçlerin yönüne dikkat et.',
+  22: 'İlk camı hafızandan yerleştir.',
   9: 'Dokunarak döndür, sürükleyerek yerleştir.',
   10: 'Kanatların çizgilerini takip et.',
   12: 'Camın kıvrımını izle, yönünü ve yerini bul.',
@@ -12,7 +19,7 @@ export function instructions(s: GameState, hint: boolean) {
   const { placed, n, selected: i } = s
   if (i === null) return ''
   const nTurns = turnsNeeded(s, i)
-  if (hint && n !== 20) return 'Işıklı camı parlayan yuvaya yerleştir.'
+  if (hint && !isMasterpiece(n)) return 'Işıklı camı parlayan yuvaya yerleştir.'
   if (n !== 3) {
     if (placed.length) return placed.length + ' / ' + n + ' cam yerinde'
     return openings[n]

@@ -1,3 +1,4 @@
+import { isMasterpiece } from '../domain'
 import type { CSSProperties } from 'react'
 import type { GameController } from '../game/useGame'
 import type { Movement } from '../game/useMovement'
@@ -11,12 +12,12 @@ export function Tray({ game: ui, motion: m }: { game: GameController; motion: Mo
     level: { pieces },
   } = ui
   const { phase, blocked, remaining, offerAd, watching } = ui
-  const masterpiece = s.n === 20
+  const masterpiece = isMasterpiece(s.n)
   const opening = phase === 'loading' || phase === 'preview' || phase === 'scatter'
   const label = masterpiece ? 'Hatırla' : 'İpucu'
   const cue =
     phase === 'loading'
-      ? 'Hayat Ağacı hazırlanıyor…'
+      ? ui.level.title + ' hazırlanıyor…'
       : phase === 'preview'
         ? 'Işığın şeklini hatırla.'
         : phase === 'scatter'
@@ -32,7 +33,9 @@ export function Tray({ game: ui, motion: m }: { game: GameController; motion: Mo
       {opening && phase !== 'scatter' && (
         <div className="preview-note">
           <Icon name="recall" />
-          <span>20 cam · {remaining} hatırlama hakkı</span>
+          <span>
+            {s.n} cam · {remaining} hatırlama hakkı
+          </span>
           {phase === 'preview' && <div className="memory-time" />}
         </div>
       )}

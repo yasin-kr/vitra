@@ -53,7 +53,7 @@ test('Koleksiyon yalnızca kartları açar, büyük doku gecikirse oynanabilir �
     intercepted++
     await route.fulfill({ status: 503, contentType: 'text/plain', body: 'Offline' })
   })
-  await page.goto('./?sayfa=koleksiyonlar')
+  await page.goto('./?sayfa=koleksiyonlar&koleksiyon=isigin-izinde')
   await expect(page.locator('#open-koi img')).toHaveAttribute('src', /koi-thumb.webp/)
   expect(full).toHaveLength(0)
   await page.locator('#open-koi').click()

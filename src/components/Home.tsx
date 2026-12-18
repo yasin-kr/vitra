@@ -112,7 +112,7 @@ export function Home({ ui }: { ui: GameController }) {
   const detail = !featured
     ? reveal
       ? 'Gizli pencere seni bekliyor'
-      : 'Yedi vitray da ışıldıyor'
+      : 'Tüm vitraylar ışıldıyor'
     : started
       ? game.placed.length + ' / ' + game.n + ' parça yerinde'
       : intro
@@ -146,7 +146,7 @@ export function Home({ ui }: { ui: GameController }) {
       <section className="welcome" aria-labelledby="current-work">
         <div className="eyebrow">
           <Filigree />
-          IŞIĞIN İZİNDE
+          {ui.album.title.toLocaleUpperCase('tr')}
           <Filigree />
         </div>
         <h1 id="current-work">{featured ? art.title : 'Koleksiyon tamamlandı'}</h1>
@@ -171,10 +171,11 @@ export function Home({ ui }: { ui: GameController }) {
             <CollectionIcon />
             <span>Koleksiyonlar</span>
             <small>
-              {lit} / {works.length} eser
+              {ui.catalog.garden.lit + ui.catalog.ocean.lit} /{' '}
+              {ui.catalog.garden.works.length + ui.catalog.ocean.works.length} eser
             </small>
           </button>
-          <button id="room-link" onPointerDown={primeRoom} onClick={ui.goRoom}>
+          <button id="room-link" onPointerDown={() => primeRoom(ui.ocean)} onClick={ui.goRoom}>
             <SunIcon />
             <span>Işık Odası</span>
             <small>

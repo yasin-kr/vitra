@@ -121,7 +121,7 @@ test.describe('Önceki sürümden kalan vitraylar', () => {
     await expect(page.locator('#personal-gallery [id^="view-"]')).toHaveCount(7)
     await page.locator('#view-hayat').click()
     await expect(page.locator('#viewer h1')).toHaveText('Hayat Ağacı')
-    await page.goto('./?sayfa=koleksiyonlar')
+    await page.goto('./?sayfa=koleksiyonlar&koleksiyon=isigin-izinde')
     await expect(page.locator('#collection-progress')).toContainText(/6\s*\/\s*6/)
     await expect(page.locator('#collection [id^="open-"]')).toHaveCount(6)
     await page.locator('#open-koi').click()

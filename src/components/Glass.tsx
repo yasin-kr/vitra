@@ -1,3 +1,4 @@
+import { isMasterpiece } from '../domain'
 import { memo, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -117,7 +118,7 @@ export const Definitions = memo(function Definitions({
               <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
             )}
           </clipPath>
-          {mode === 20 &&
+          {isMasterpiece(mode) &&
             pieces.map(({ id, d, box: [x, y, w, h] }) => (
               <clipPath key={id} id={'tap' + id} clipPathUnits="objectBoundingBox">
                 <path

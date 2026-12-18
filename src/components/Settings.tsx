@@ -34,9 +34,8 @@ function Pack() {
                 : downloaded
                   ? 'Çevrimdışı oynamaya hazır · ' + megabytes(totalBytes)
                   : !online
-                    ? 'Koleksiyonu indirmek için internete bağlan.'
-                    : 'Işığın İzinde · ' +
-                      (totalBytes ? megabytes(totalBytes) : '6 vitray ve gizli şaheser'))
+                    ? 'Koleksiyonları indirmek için internete bağlan.'
+                    : 'İki koleksiyon · ' + (totalBytes ? megabytes(totalBytes) : '14 vitray'))
   return (
     <section className="pack" data-offline={status} aria-label="Çevrimdışı oyun">
       <div>

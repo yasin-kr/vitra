@@ -3,6 +3,8 @@ import {
   allArtworks,
   bonus,
   collection,
+  oceanCollection,
+  isMasterpiece,
   hasCompleted,
   hasProgress,
   isWon,
@@ -182,9 +184,9 @@ describe('Artwork collection', () => {
     expect(bonus).toMatchObject({ id: 'hayat.01', slug: 'hayat', mode: 20, title: 'Hayat Ağacı' })
     expect(levelFor(20)).toBe(bonus)
     expect(collection).not.toContain(bonus)
-    expect(allArtworks).toEqual([...collection, bonus])
-    expect(new Set(allArtworks.map((art) => art.id)).size).toBe(7)
-    expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(7)
+    expect(allArtworks).toEqual([...collection, bonus, ...oceanCollection, levelFor(22)])
+    expect(new Set(allArtworks.map((art) => art.id)).size).toBe(14)
+    expect(new Set(allArtworks.map((art) => art.slug)).size).toBe(14)
   })
 
   it.each(allArtworks)(
@@ -208,7 +210,7 @@ describe('Artwork collection', () => {
         expect([-3, -2, -1, 0]).toContain(game.rotation[id])
       }
       expect(instructions(game, true)).not.toContain(art.pieces[0].name)
-      if (n === 20) expect(instructions(game, true)).toEqual(instructions(game, false))
+      if (isMasterpiece(n)) expect(instructions(game, true)).toEqual(instructions(game, false))
       else expect(instructions(game, true)).toContain('parlayan yuvaya')
       expect(instructions(game, false).length).toBeGreaterThan(0)
       expect(instructions(place(align(game, 0), 0, 0), false)).toBe('1 / ' + n + ' cam yerinde')
@@ -395,8 +397,8 @@ describe('Local progress', () => {
   it('preserves one independent save for every artwork and a shared sound setting', () => {
     useMemoryStorage()
     const states = allArtworks.map(({ mode }) => place(align(makeGame(mode), 0), 0, 0))
-    for (const state of states) saveGame(state, state.n !== bonus.mode)
-    expect(loadGame().state.n).toBe(bonus.mode)
+    for (const state of states) saveGame(state, state.n !== 22)
+    expect(loadGame().state.n).toBe(22)
     for (const state of states) {
       expect(loadGame(state.n)).toEqual({ state, audioOn: false })
       expect(hasCompleted(state.n)).toBe(false)

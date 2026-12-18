@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
-import { hayatPieces, revealedNeighbours } from '../domain/hayat'
+import { atlantisNeighbours } from '../domain/atlantis'
+import { levelFor } from '../domain'
+import { revealedNeighbours } from '../domain/hayat'
 import type { GameState } from '../domain'
 import { middle, squareSize } from '../game/geometry'
 
@@ -11,7 +13,7 @@ function Scatter({ game }: { game: GameState }) {
     const group = layer.current
     const board = group?.ownerSVGElement?.getBoundingClientRect()
     if (!group || !board?.width) return
-    const slots = Array.from(document.querySelectorAll('.hayat #tray .carrier'), (element) =>
+    const slots = Array.from(document.querySelectorAll('#tray .carrier'), (element) =>
       element.getBoundingClientRect(),
     )
     if (slots.length !== 3) return
@@ -20,7 +22,7 @@ function Scatter({ game }: { game: GameState }) {
       const id = Number(element.getAttribute('data-glass'))
       const front = game.slots.indexOf(id)
       const target = slots[front >= 0 ? front : id % 3]
-      const p = hayatPieces[id]
+      const p = levelFor(game.n).pieces[id]
       const { x, y } = middle(p)
       const dx = (target.left + target.width / 2 - board.left) * scale - x
       const dy = (target.top + target.height / 2 - board.top) * scale - y
@@ -69,6 +71,8 @@ function Scatter({ game }: { game: GameState }) {
 }
 
 export function Masterpiece({ game, scatter }: { game: GameState; scatter: boolean }) {
+  const { pieces } = levelFor(game.n)
+  const neighbours = game.n === 22 ? atlantisNeighbours : revealedNeighbours
   return (
     <>
       <circle cx="499" cy="496" r="496" fill="url(#black)" />
@@ -80,10 +84,10 @@ export function Masterpiece({ game, scatter }: { game: GameState; scatter: boole
       {scatter ? (
         <Scatter game={game} />
       ) : (
-        revealedNeighbours(game.placed).map((id) => (
+        neighbours(game.placed).map((id) => (
           <g className="seam" key={id} data-piece={id} fill="none" strokeLinejoin="round">
-            <path d={hayatPieces[id].d} stroke="#351d0b" strokeWidth="7" />
-            <path d={hayatPieces[id].d} stroke="url(#rim)" strokeWidth="4" />
+            <path d={pieces[id].d} stroke="#351d0b" strokeWidth="7" />
+            <path d={pieces[id].d} stroke="url(#rim)" strokeWidth="4" />
           </g>
         ))
       )}

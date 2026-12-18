@@ -1,8 +1,18 @@
 // All four settings share a key so notes can ring across a change of scene
 // or time of day. The six notes are the opening phrase of VİTRA's Uyanış.
 export const signature = [61, 68, 71, 75, 73, 66] as const
+// A window keeps its place in the six-note fanfare even if the catalog is reordered.
+export const oceanSignature = [58, 61, 68, 73, 70, 63] as const
+const gardenWindows = ['kelebek', 'sinek', 'koi', 'tilki', 'baykus', 'tavus']
+const reefWindows = ['denizanasi', 'mercan', 'kaplumbaga', 'ahtapot', 'balina', 'ejder']
+
+export function windowIndex(slug: string, ocean = false) {
+  return (ocean ? reefWindows : gardenWindows).indexOf(slug)
+}
+
 export type ScoreMix = {
-  page: 'home' | 'collection' | 'gallery' | 'viewer' | 'room' | 'game'
+  page: 'home' | 'collections' | 'collection' | 'gallery' | 'viewer' | 'room' | 'game'
+  ocean?: boolean
   time: 'morning' | 'day' | 'evening' | 'night'
   progress: number
   masterpiece: boolean
@@ -158,6 +168,119 @@ export const settings = {
   },
 }
 
+// Gelgit. The reef moves in longer swells, leaning on the relative minor of
+// the atelier's F# major. Residual notes from either scene can ring out safely.
+// The fourth, fifth and sixth voices carry a call and its quieter answer.
+const lagoon = [39, 46, 58, 63, 68, 73]
+const coral = [47, 54, 59, 63, 66, 73]
+const current = [44, 51, 59, 63, 68, 75]
+const surface = [42, 49, 58, 66, 68, 73]
+const tide = [49, 56, 61, 66, 68, 70]
+const pearl = [46, 53, 61, 65, 70, 73]
+
+export const oceanSettings = {
+  morning: {
+    bpm: 58,
+    brightness: 3300,
+    breeze: 0.95,
+    harmony: [surface, coral, current, tide, lagoon, pearl, coral, tide],
+    melody: [
+      '2--3--4-',
+      '5---4---',
+      '--3--4--',
+      '3-------',
+      '3--4--5-',
+      '4-------',
+      '3---2---',
+      '--2--3--',
+      '5----4--',
+      '3-------',
+      '5--4----',
+      '3----2--',
+      '--2--3--',
+      '4-----5-',
+      '4---3---',
+      '--------',
+    ],
+  },
+  day: {
+    bpm: 66,
+    brightness: 3750,
+    breeze: 1.03,
+    harmony: [coral, surface, tide, lagoon, current, surface, coral, tide],
+    melody: [
+      '3--4-5--',
+      '--4--3--',
+      '2--3--4-',
+      '5-------',
+      '4--3----',
+      '--2--3--',
+      '4---3--2',
+      '--3-----',
+      '5--4--3-',
+      '--4-----',
+      '5---4---',
+      '3--4-5--',
+      '--4--3--',
+      '3----2--',
+      '3-------',
+      '--2--3--',
+    ],
+  },
+  evening: {
+    bpm: 52,
+    brightness: 2440,
+    breeze: 0.87,
+    harmony: [lagoon, pearl, coral, tide, surface, coral, current, tide],
+    melody: [
+      '5---4---',
+      '--3--2--',
+      '3-----4-',
+      '3-------',
+      '--3--5--',
+      '4-------',
+      '3---2---',
+      '--------',
+      '2----3--',
+      '4---5---',
+      '4-----3-',
+      '2-------',
+      '4---3---',
+      '--3--4--',
+      '3-------',
+      '--2-----',
+    ],
+  },
+  night: {
+    bpm: 46,
+    brightness: 1710,
+    breeze: 0.76,
+    harmony: [current, lagoon, coral, surface, lagoon, pearl, coral, tide],
+    melody: [
+      '3-------',
+      '--4-----',
+      '3----2--',
+      '--------',
+      '2----3--',
+      '--2-----',
+      '3-------',
+      '--------',
+      '4----3--',
+      '--2-----',
+      '3-------',
+      '--3-----',
+      '4-------',
+      '2----3--',
+      '3-------',
+      '--------',
+    ],
+  },
+}
+
+export function profileFor(mix: ScoreMix) {
+  return (mix.ocean ? oceanSettings : settings)[mix.time]
+}
+
 export function layersFor(mix: ScoreMix) {
   switch (mix.page) {
     case 'game':
@@ -171,7 +294,7 @@ export function layersFor(mix: ScoreMix) {
   }
 }
 
-export type Instrument = 'piano' | 'strings' | 'harp' | 'crystal'
+export type Instrument = 'piano' | 'strings' | 'harp' | 'crystal' | 'conch'
 export type Note = {
   instrument: Instrument
   key: number
@@ -185,7 +308,7 @@ export type Note = {
 // another transport, seeking a file, or resetting the listener's position.
 export function notesAt(mix: ScoreMix, step: number): Note[] {
   const { page, time, masterpiece } = mix
-  const { harmony, melody, bpm } = settings[time]
+  const { harmony, melody, bpm } = profileFor(mix)
   const bar = Math.floor(step / 8)
   const slot = step % 8
   const chord = harmony[bar % harmony.length]
@@ -203,6 +326,27 @@ export function notesAt(mix: ScoreMix, step: number): Note[] {
     pan: number,
     delay = 0,
   ) => notes.push({ instrument, key, strength, seconds, delay, pan })
+
+  if (mix.ocean) {
+    if (slot === 0) {
+      add('conch', chord[0], room ? 0.091 : 0.078, duration + 1.15, -0.12)
+      if (layers >= 1) add('strings', chord[1], 0.044, duration + 1.4, -0.43, 0.18)
+      if (layers >= 3) add('conch', chord[2], 0.035, duration + 0.8, 0.4, 0.31)
+      if (layers === 4) add('crystal', chord[3] + 12, 0.023, 4.5, 0.36, 0.47)
+    }
+    if (part !== '-') {
+      const key = chord[Number(part)]
+      const answer = bar % 2 === 1
+      const accent = (answer ? 0.078 : 0.097) * (gallery ? 0.77 : 1)
+      add(room ? 'crystal' : 'harp', key, accent, 4.8, answer ? -0.31 : 0.26, 0.04)
+    }
+    // Small off-beat figures follow the three-three-two swell of the waves.
+    if (slot === 3) add('harp', chord[1], 0.046, 3.8, -0.17)
+    if (layers >= 2 && (slot === 1 || slot === 6))
+      add('harp', chord[slot === 1 ? 2 : 3], 0.039, 3.5, slot === 1 ? 0.47 : -0.42)
+    if (layers >= 3 && slot === 7 && bar % 2 === 0) add('crystal', chord[4], 0.044, 3.8, 0.08)
+    return notes
+  }
 
   if (slot === 0) {
     add('piano', chord[0], room ? 0.105 : 0.086, duration + 1.5, -0.28)

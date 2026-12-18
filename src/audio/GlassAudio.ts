@@ -1,6 +1,7 @@
 import { cues, peakCurve, recordings, type GlassCue } from './resonance'
 
 import { Score, type ScoreMix } from './Score'
+import { windowIndex } from './scoreMusic'
 
 const mediaKey = 'vitra.media.v1'
 type AudioSession = { type: string }
@@ -135,24 +136,25 @@ export class GlassAudio {
     this.applyMix()
   }
 
-  private cue(index?: number) {
+  private cue(index?: number, ocean = this.mix?.ocean) {
     if (!this.enabled || document.hidden || !this.mix?.music) return
     this.unlock()
     const ctx = this.context
     const start = () => {
       if (ctx !== this.context || !this.enabled || document.hidden) return
-      if (index === undefined) this.score?.reveal()
+      if (index === undefined) this.score?.reveal(ocean)
       else this.score?.finish(index)
     }
     if (ctx?.state === 'running') start()
     else void this.resuming?.then(start).catch(() => {})
   }
 
-  reveal() {
-    this.cue()
+  // A room can be opened before its scene mix has reached the audio context.
+  reveal(ocean?: boolean) {
+    this.cue(undefined, ocean)
   }
-  finish(index: number) {
-    this.cue(index)
+  finish(slug: string) {
+    this.cue(windowIndex(slug, this.mix?.ocean))
   }
 
   testSound(): void {

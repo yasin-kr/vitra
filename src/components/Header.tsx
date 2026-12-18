@@ -1,20 +1,23 @@
+import { isMasterpiece } from '../domain'
 import { Settings } from './Settings'
 import { useRef } from 'react'
 import type { GameController } from '../game/useGame'
 import { Icon } from './Icon'
 export function Header({ ui, cancel }: { ui: GameController; cancel: () => void }) {
   const playing = ui.screen.page === 'game'
-  const masterpiece = playing && ui.game.n === 20
+  const masterpiece = playing && isMasterpiece(ui.game.n)
   const home = ui.screen.page === 'home'
   const destinations = {
     home: 'Ana sayfa',
-    collection: 'Koleksiyonlar',
+    collection: ui.album.title,
+    collections: 'Koleksiyonlar',
     gallery: 'Galerim',
     room: 'Işık Odası',
   }
   const backLabel = {
     home: 'Ana sayfaya dön',
     collection: 'Koleksiyona dön',
+    collections: 'Koleksiyonlara dön',
     gallery: 'Galerime dön',
     room: 'Işık Odası’na dön',
   }[ui.parent]
@@ -114,7 +117,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
             </p>
             <p>
               <Icon name="recall" />
-              Hatırla ile ağacı 2 saniye görebilirsin. Toplam 3 ücretsiz hakkın var.
+              Hatırla ile vitrayı 2 saniye görebilirsin. Toplam 3 ücretsiz hakkın var.
             </p>
           </>
         ) : (

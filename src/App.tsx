@@ -1,3 +1,6 @@
+import { Collections } from './components/Collections'
+import { OceanRoom } from './components/OceanRoom'
+import { isMasterpiece } from './domain'
 import { useEffect } from 'react'
 import { LightRoom } from './components/LightRoom'
 import { Home } from './components/Home'
@@ -28,8 +31,10 @@ export function App() {
       : screen.page === 'home'
         ? 'Ana sayfa'
         : screen.page === 'collection'
-          ? 'Koleksiyonlar · Işığın İzinde'
-          : (viewed?.art.title ?? 'Galerim')
+          ? 'Koleksiyonlar · ' + ui.album.title
+          : screen.page === 'collections'
+            ? 'Koleksiyonlar'
+            : (viewed?.art.title ?? 'Galerim')
   const { cancel } = motion
   useEffect(() => {
     document.title = 'VİTRA · ' + title
@@ -41,7 +46,7 @@ export function App() {
         !playing ||
         busy ||
         won ||
-        n === 20 ||
+        isMasterpiece(n) ||
         e.repeat ||
         e.altKey ||
         document.querySelector('dialog[open]')
@@ -55,12 +60,21 @@ export function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [playing, busy, won, undo, hint, n])
+  if (screen.page === 'collections') return <Collections ui={ui} />
+  if (screen.page === 'room' && ui.ocean)
+    return <OceanRoom ui={ui} quality={ui.environment.quality} />
   if (screen.page === 'room') return <LightRoom ui={ui} quality={ui.environment.quality} />
   if (!playing)
     return (
       <>
-        <Atmosphere scenic={screen.page === 'home'} />
-        <div id={screen.page === 'home' ? 'lobby' : 'album'}>
+        <Atmosphere
+          scenic={screen.page === 'home'}
+          marine={ui.ocean && (screen.page === 'collection' || screen.page === 'viewer')}
+        />
+        <div
+          id={screen.page === 'home' ? 'lobby' : 'album'}
+          className={ui.ocean && screen.page === 'collection' ? 'marine' : ''}
+        >
           {viewed ? (
             <Viewer ui={ui} art={viewed.art} />
           ) : (
@@ -80,11 +94,11 @@ export function App() {
     )
   return (
     <>
-      <Atmosphere />
+      <Atmosphere marine={ui.ocean} />
       <Definitions key={level.id} mode={n} />
-      <div id="app" className={won ? 'won' : ''}>
+      <div id="app" className={(won ? 'won' : '') + (ui.ocean ? ' marine' : '')}>
         <Header ui={ui} cancel={motion.cancel} />
-        <main key={level.id} className={level.slug}>
+        <main key={level.id} className={level.slug + (isMasterpiece(n) ? ' masterpiece' : '')}>
           <Finale game={ui} motion={motion}>
             {(skip) => (
               <div className="controls">
@@ -130,6 +144,13 @@ export function App() {
                         {
                           {
                             3: 'İlk üç cam yerinde',
+                            8: 'Denizanası ışıldıyor',
+                            11: 'Resif canlandı',
+                            13: 'Kaplumbağa yüzeye çıktı',
+                            15: 'Kollarına ışık doldu',
+                            17: 'Mavi Balina yüzüyor',
+                            19: 'Ejderin pulları parlıyor',
+                            22: 'Atlantis ışığa kavuştu',
                             9: 'Dokuz cam da yerinde',
                             10: 'Kanatlara ışık doldu',
                             12: 'Ay ışığı suya düştü',

@@ -1,3 +1,5 @@
+import { oceanPieces } from './ocean'
+import { atlantisPieces } from './atlantis'
 import { baykusPieces } from './baykus'
 import { hayatPieces } from './hayat'
 import { koiPieces } from './koi'
@@ -5,7 +7,7 @@ import { sinekPieces } from './sinek'
 import { tavusPieces } from './tavus'
 import { tilkiPieces } from './tilki'
 
-export type CollectionMode = 9 | 10 | 12 | 14 | 16 | 18 | 20
+export type CollectionMode = 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 22
 export type Mode = 3 | CollectionMode
 
 type Box = readonly [x: number, y: number, width: number, height: number]
@@ -159,6 +161,36 @@ function artwork(
 }
 
 const byMode: Record<CollectionMode, LevelSpec> = {
+  8: artwork(8, 'denizanasi', 'Denizanası', oceanPieces.denizanasi, {
+    deck: [0, 1, 2, 6, 4, 7, 3, 5],
+    rotation: [-1, -2, 0, -1, -3, -2, -1, -2],
+  }),
+  11: artwork(11, 'mercan', 'Mercan Resifi', oceanPieces.mercan, {
+    deck: [0, 1, 2, 5, 9, 6, 7, 3, 10, 4, 8],
+    rotation: [-1, -2, -3, -1, -2, -3, -1, -1, 0, -2, -1],
+  }),
+  13: artwork(13, 'kaplumbaga', 'Deniz Kaplumbağası', oceanPieces.kaplumbaga, {
+    deck: [0, 1, 2, 6, 10, 7, 3, 12, 4, 11, 9, 5, 8],
+    rotation: [-1, -3, -1, -2, -3, -2, -1, -3, -1, 0, -2, -1, -2],
+  }),
+  15: artwork(15, 'ahtapot', 'Ahtapot', oceanPieces.ahtapot, {
+    deck: [0, 1, 2, 8, 7, 12, 4, 10, 5, 6, 14, 9, 13, 3, 11],
+    rotation: [-1, -2, -3, -3, -1, -2, -2, -1, -3, -2, -3, -2, -1, -1, -2],
+  }),
+  17: artwork(17, 'balina', 'Mavi Balina', oceanPieces.balina, {
+    deck: [0, 1, 2, 14, 6, 16, 9, 7, 11, 5, 15, 12, 10, 4, 8, 13, 3],
+    rotation: [-1, -3, -2, -2, -1, -3, -2, -3, -2, -1, -2, -3, -2, -1, -1, -3, -2],
+  }),
+  19: artwork(19, 'ejder', 'Deniz Ejderi', oceanPieces.ejder, {
+    deck: [0, 1, 2, 15, 10, 17, 4, 9, 16, 8, 7, 12, 6, 14, 11, 5, 13, 18, 3],
+    rotation: [-1, -3, -2, -1, -2, -3, -2, -3, -2, -1, -3, -2, -2, -3, -1, -3, -1, -2, -3],
+  }),
+  22: artwork(22, 'atlantis', 'Kayıp Atlantis', atlantisPieces, {
+    deck: [0, 1, 2, 3, 5, 4, 8, 6, 7, 9, 11, 10, 13, 12, 14, 16, 15, 18, 17, 20, 19, 21],
+    rotation: [
+      -1, -2, -3, -2, -3, -1, -2, -1, -3, -2, -1, -3, -2, -3, -1, -3, -2, -1, -3, -1, -2, -3,
+    ],
+  }),
   9: level,
   10: artwork(10, 'sinek', 'Sinek Kuşu', sinekPieces, {
     deck: [0, 1, 2, 7, 4, 9, 3, 8, 5, 6],
@@ -185,8 +217,35 @@ const byMode: Record<CollectionMode, LevelSpec> = {
 
 // Only the six regular windows count towards opening the bonus.
 export const bonus = byMode[20]
-export const collection: readonly LevelSpec[] = Object.values(byMode).filter((art) => art !== bonus)
-export const allArtworks: readonly LevelSpec[] = [...collection, bonus]
+export const collection: readonly LevelSpec[] = ([9, 10, 12, 14, 16, 18] as const).map(
+  (n) => byMode[n],
+)
+export const oceanCollection: readonly LevelSpec[] = ([8, 11, 13, 15, 17, 19] as const).map(
+  (n) => byMode[n],
+)
+export const albums = {
+  garden: { id: 'isigin-izinde', title: 'Işığın İzinde', works: collection, bonus },
+  ocean: {
+    id: 'okyanusun-kalbi',
+    title: 'Okyanusun Kalbi',
+    works: oceanCollection,
+    bonus: byMode[22],
+  },
+} as const
+export type Album = keyof typeof albums
+export const albumKeys = Object.keys(albums) as Album[]
+export const allArtworks: readonly LevelSpec[] = albumKeys.flatMap((key) => [
+  ...albums[key].works,
+  albums[key].bonus,
+])
+export function albumFor(art: LevelSpec): Album {
+  return art.id === albums.ocean.bonus.id || oceanCollection.some((w) => w.id === art.id)
+    ? 'ocean'
+    : 'garden'
+}
+export function isMasterpiece(n: Mode) {
+  return n === 20 || n === 22
+}
 
 export function isMode(value: unknown): value is Mode {
   return value === 3 || (typeof value === 'number' && Object.hasOwn(byMode, value))

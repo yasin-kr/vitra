@@ -16,7 +16,8 @@ const tints = [
 ]
 const directions = {
   home: 'Ana sayfa',
-  collection: 'Koleksiyonlar',
+  collection: 'Işığın İzinde',
+  collections: 'Koleksiyonlar',
   gallery: 'Galerim',
   room: 'Işık Odası',
 }

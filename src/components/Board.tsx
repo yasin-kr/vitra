@@ -1,3 +1,4 @@
+import { isMasterpiece } from '../domain'
 import type { CSSProperties, PointerEvent } from 'react'
 import type { LevelSpec } from '../domain'
 import type { GameController } from '../game/useGame'
@@ -12,7 +13,7 @@ export function Board({ game: ui, motion: m, skipFinale }: Props) {
   const { game: s, last, won, lit, level } = ui
   const { pieces } = level
   const { phase } = ui
-  const masterpiece = s.n === 20
+  const masterpiece = isMasterpiece(s.n)
   const showing = phase === 'preview' || phase === 'recall'
   const sockets = phase === 'play'
   const percent = (x: number) => (x * 100) / level.viewBox[2] + '%'

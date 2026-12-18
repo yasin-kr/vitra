@@ -1,0 +1,510 @@
+/* Keep the windows live and their hit targets still while the shell folds out. */
+#light-room.ocean-room {
+  --inset: max(0px, env(safe-area-inset-top) - 1.6svh);
+  --foot: max(0px, env(safe-area-inset-bottom) - 2.8svh);
+  --stage: calc(100svh - var(--inset) - var(--foot));
+  --disc: min(56vw, var(--stage) * 0.264);
+  --door: min(29.5vw, var(--stage) * 0.15);
+  --gold-light: #fff1c9;
+  background: #001d27;
+}
+.ocean-room .room-controls {
+  top: max(env(safe-area-inset-top), 2.2svh);
+  left: max(3.5vw, env(safe-area-inset-left));
+  right: max(3.5vw, env(safe-area-inset-right));
+}
+.ocean-room .room-controls .round,
+.ocean-room #show-light {
+  border-color: #ffd58cd4;
+  color: #ffd585;
+  background: #00171dbd;
+}
+.ocean-room #show-light {
+  top: calc(max(env(safe-area-inset-top), 2.2svh) + 54px);
+}
+.ocean-room .room-title {
+  top: calc(1.35svh + var(--inset));
+  text-shadow:
+    0 1px 5px #001415,
+    0 0 12px #001217;
+}
+.ocean-room .room-title::before {
+  content: '';
+  position: absolute;
+  inset: -22% -15% -18%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #001b28b0, transparent 71%);
+}
+.ocean-room .room-title h1 {
+  font-size: min(10.8vw, 5.35svh);
+  letter-spacing: 0;
+  line-height: 1;
+}
+.ocean-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.18em;
+  font-size: clamp(12px, min(3.5vw, 1.64svh), 24px);
+  gap: 0.6em;
+  color: #fff1c9;
+  letter-spacing: 0.13em;
+}
+.ocean-title .filigree {
+  width: min(5.8svh, 11.2vw);
+  color: #ffe09c;
+}
+.ocean-room .room-wall {
+  top: var(--inset);
+  bottom: var(--foot);
+  height: auto;
+}
+.ocean-room #iris {
+  top: 26.75%;
+  background: #082537;
+  box-shadow: 0 4px 18px #00121d;
+}
+.ocean-room #iris::before {
+  content: none;
+}
+.ocean-room .room-panes {
+  top: calc(43.6% + var(--door));
+}
+.ocean-room .porthole {
+  width: 97%;
+  background: #2d1808;
+}
+.ocean-room .porthole[data-lit='false'] .room-glass > img {
+  opacity: 0.4;
+  filter: saturate(0.28) brightness(0.94);
+  mix-blend-mode: normal;
+}
+.ocean-room .porthole[data-lit='true'] {
+  box-shadow:
+    0 0 0 1px #cc872a,
+    0 0 20px -6px var(--tint),
+    0 0 36px -12px #ffd783;
+}
+.ocean-room .room-footer {
+  bottom: calc(2.8svh + var(--foot));
+  width: min(96vw, 580px);
+  gap: 1.6svh;
+  color: #ffefca;
+  text-shadow: 0 2px 6px #001213;
+}
+.ocean-room .room-footer::before {
+  inset: -29% -40% -38%;
+  background: radial-gradient(ellipse, #001720e3 18%, #00141e87 42%, transparent 69%);
+}
+.ocean-room #room-progress {
+  font: 400 clamp(12px, min(3.5vw, 1.7svh), 22px)/1.15 var(--sans);
+  letter-spacing: 0.16em;
+  gap: 0.85em;
+  margin: 0;
+}
+.ocean-room #room-progress .filigree {
+  width: min(14vw, 7svh);
+}
+.ocean-room .room-footer h2 {
+  font: 400 min(9.4vw, 4.7svh)/1.1 var(--serif);
+  margin: 0.13em auto 0;
+}
+.ocean-room #room-play {
+  font-size: clamp(15px, min(4.45vw, 2.45svh), 24px);
+  min-width: min(68vw, 34svh);
+  min-height: max(44px, 6.45svh);
+  font-weight: 500;
+  background: linear-gradient(8deg, #da9d47, #ffdea2 39%, #fff2cc 75%, #ffd78c);
+  padding: 0.48em 1.4em;
+  border: 1px solid #ffdf97;
+  outline: 1px solid #eab767;
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 1px 3px white,
+    0 2px 19px #ffb8496e,
+    0 3px 12px #00161b;
+}
+.ocean-room[data-open='true'] #room-play {
+  font-size: clamp(19px, min(5.8vw, 3.1svh), 32px);
+  padding-block: 0.25em;
+}
+.ocean-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The mother-of-pearl valve pivots around the hinge near the foot of the glass.
+   The covered bed contains only light until the sixth window has been earned. */
+.ocean-room .oyster-gate {
+  filter: none;
+}
+.oyster-halo,
+.oyster-bed,
+.oyster-light,
+.oyster-rim,
+.oyster-lid {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.oyster-halo {
+  inset: -31%;
+  width: auto;
+  height: auto;
+  border-radius: 50%;
+  opacity: calc(0.16 + var(--lit) * 0.84);
+  background:
+    radial-gradient(circle, #ffffb9 33%, #ffba44a1 44%, #f9a43a42 52%, transparent 70%),
+    repeating-conic-gradient(
+      from -7.5deg,
+      transparent 0deg,
+      #ffdf943d 6deg,
+      #fff1b698 7.5deg,
+      #ffdf9440 9deg,
+      transparent 15deg
+    );
+  mask-image: radial-gradient(circle, #000 38%, #000c 45%, #0002 61%, transparent 70%);
+}
+.oyster-bed {
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 26%, #ffe19f, #48bbbd9c 25%, #035364cc 47%, #012031 72%),
+    repeating-conic-gradient(
+      from -3deg at 50% 42%,
+      #007294 0deg,
+      #108aa5 2deg,
+      #fefdc0 6deg,
+      #007294 9deg
+    );
+}
+.oyster-bed img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.oyster-light {
+  background:
+    radial-gradient(ellipse at center 40%, #ffffe5 12%, #ffdb74b5 35%, #ffbc4c18 68%),
+    repeating-conic-gradient(
+      from -4deg at center 36%,
+      #ffd56e0a 2deg,
+      #fff9ba90 7deg,
+      #fff0a506 14deg
+    );
+  opacity: var(--lit);
+}
+.ocean-room[data-open='true'] .oyster-light {
+  opacity: 0;
+}
+.oyster-lid {
+  transform-origin: 50% 88%;
+  transform: perspective(1800px) rotateX(var(--tilt));
+}
+.oyster-seal[data-lit='false'] {
+  opacity: 0.34;
+}
+.oyster-gate[data-moving='true'] .oyster-lid {
+  animation: lift-valve 1.35s 0.78s cubic-bezier(0.46, 0.02, 0.1, 1) backwards;
+}
+.oyster-seal[data-arriving='true'] {
+  animation: pearl-awakens 1s 0.72s ease-out backwards;
+}
+.ocean-room[data-reveal='true'] .oyster-lid {
+  animation: lift-valve 1.75s 0.82s cubic-bezier(0.57, 0.01, 0.17, 1) backwards;
+}
+.ocean-room[data-reveal='true'] .oyster-light {
+  animation: treasure-reveal 3.35s ease-in-out backwards;
+}
+.ocean-room[data-reveal='true'] .oyster-halo {
+  animation: oyster-bloom 3.65s ease-in-out backwards;
+}
+@keyframes lift-valve {
+  from {
+    transform: perspective(1800px) rotateX(var(--from-tilt));
+  }
+}
+@keyframes pearl-awakens {
+  0% {
+    opacity: 0.5;
+  }
+  48% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
+@keyframes treasure-reveal {
+  0%,
+  52% {
+    opacity: 1;
+    background-color: #fff0b0;
+  }
+  67% {
+    opacity: 1;
+    background-color: #fff8c200;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes oyster-bloom {
+  0%,
+  29% {
+    opacity: 0.26;
+    transform: scale(0.77);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.38);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ocean-water,
+.ocean-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ocean-water {
+  background:
+    linear-gradient(0deg, #00151f99, transparent 22%, transparent 86%, #001d2740 94%, transparent),
+    url(/assets/deniz-oda.webp) center/100% 100% no-repeat;
+}
+.ocean-water::before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background:
+    radial-gradient(ellipse at var(--sky-source), var(--sky-light), transparent 72%),
+    linear-gradient(165deg, transparent, var(--sky-shadow)),
+    radial-gradient(ellipse at 50% 49%, #011d29, #001a2822 66%);
+  opacity: calc(0.82 - var(--lit) * 0.64);
+}
+.ocean-rays {
+  position: absolute;
+  inset: 0 0 43%;
+  transform-origin: 50% 0;
+  background: repeating-conic-gradient(
+    from 133deg at 50% -31%,
+    transparent 0deg,
+    #b3fffc1a 4deg,
+    #cefffb40 5deg,
+    transparent 9deg,
+    transparent 13deg
+  );
+  mask-image: radial-gradient(ellipse at 50% 0%, #000, transparent 72%);
+  animation: sea-sun 10s ease-in-out alternate infinite;
+}
+@keyframes sea-sun {
+  from {
+    transform: skewX(-8deg);
+    opacity: 0.58;
+  }
+  to {
+    transform: skewX(9deg);
+    opacity: 1;
+  }
+}
+.ocean-bubbles i {
+  position: absolute;
+  bottom: 15%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #85eef17d;
+  background: radial-gradient(
+    circle at 27% 18%,
+    #fffffc 2%,
+    #a2f9ff3d 21%,
+    transparent 50%,
+    #57c6df38 65%,
+    #8bfaff 75%
+  );
+  animation: sea-rise linear infinite both;
+}
+@keyframes sea-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 0.83;
+    transform: translate(-9px, -14svh);
+  }
+  36% {
+    opacity: 0.47;
+    transform: translate(4px, -32svh);
+  }
+  63% {
+    opacity: 0.9;
+    transform: translate(-6px, -54svh);
+  }
+  87% {
+    opacity: 0.54;
+    transform: translate(7px, -74svh);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1px, -86svh);
+  }
+}
+.ocean-pool {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: min(97vw, 70svh);
+  height: 13%;
+  bottom: 14%;
+  background: repeating-radial-gradient(
+    ellipse 71% 12% at 50% 36%,
+    transparent 1%,
+    #91ffff22 21%,
+    transparent 37%,
+    #e2fcff41 46%,
+    transparent 57%
+  );
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 18%, transparent 68%);
+  animation: sea-caustics 5s ease-in-out infinite alternate;
+}
+.ocean-pool i {
+  width: 31%;
+  height: 75%;
+  position: absolute;
+  background: radial-gradient(ellipse, #fffad9, var(--tint) 25%, transparent 68%);
+  mask-image: repeating-linear-gradient(
+    179deg,
+    #000 1px,
+    #0005 2px,
+    #0004 5px,
+    #000 8px,
+    transparent 13px
+  );
+  opacity: 0.76;
+}
+.ocean-pool i:nth-child(odd) {
+  animation: sea-caustics 3.75s ease-in-out infinite alternate-reverse;
+}
+@keyframes sea-caustics {
+  from {
+    transform: translateX(-0.9%) scaleY(0.82) skewX(-6deg);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateX(0.9%) scaleY(1.1) skewX(8deg);
+    opacity: 0.97;
+  }
+}
+
+@media (min-aspect-ratio: 7/9) {
+  .ocean-water::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 33%, #00172373 66%, #001621e8 100%);
+  }
+}
+@media (min-aspect-ratio: 11/10) {
+  #light-room.ocean-room {
+    --disc: min(31vw, 41svh);
+    --door: min(15.1vw, 24svh);
+    min-height: 320px;
+  }
+  .ocean-room .room-wall {
+    width: min(100vw, 168svh);
+  }
+  .ocean-room #iris {
+    top: 46%;
+    left: 27%;
+  }
+  .ocean-room .room-panes {
+    top: 46%;
+    left: 72%;
+  }
+  .ocean-room .room-title {
+    top: max(env(safe-area-inset-top), 3svh);
+  }
+  .ocean-room .room-title h1 {
+    font-size: 6.8svh;
+  }
+  .ocean-title {
+    font-size: clamp(12px, 2.1svh, 26px);
+  }
+  .ocean-pool {
+    width: min(100vw, 166svh);
+    height: 18%;
+    bottom: 12%;
+  }
+  .ocean-room .room-footer {
+    gap: 2svh;
+    bottom: calc(4svh + var(--foot));
+  }
+}
+@media (max-height: 610px) and (min-aspect-ratio: 11/10) {
+  .ocean-room #show-light {
+    top: auto;
+    bottom: max(3svh, env(safe-area-inset-bottom));
+  }
+  .ocean-room .room-title {
+    top: max(env(safe-area-inset-top), 1.2svh);
+  }
+  .ocean-room .room-title h1 {
+    font-size: 7.6svh;
+  }
+  .ocean-room .room-footer {
+    bottom: max(1.8svh, env(safe-area-inset-bottom));
+    gap: 1.4svh;
+  }
+  .ocean-room .room-footer h2 {
+    font-size: 6svh;
+  }
+  .ocean-room #room-play,
+  .ocean-room[data-open='true'] #room-play {
+    min-height: 35px;
+    min-width: 172px;
+    font-size: 15px;
+    padding-block: 0.4em;
+  }
+}
+@media (max-height: 670px) and (max-aspect-ratio: 11/10) {
+  .ocean-room .room-title {
+    top: calc(1svh + var(--inset));
+  }
+  .ocean-room .room-title h1 {
+    font-size: 5svh;
+  }
+  .ocean-room .room-footer {
+    gap: 1.35svh;
+  }
+}
+:root[data-quality='low'] .ocean-room :is(.ocean-pool, .ocean-pool i, .ocean-rays, .oyster-halo) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-room
+    :is(
+      .ocean-pool,
+      .ocean-pool i,
+      .ocean-rays,
+      .ocean-bubbles,
+      .oyster-light,
+      .oyster-lid,
+      .oyster-halo,
+      .oyster-seal
+    ) {
+    animation: none !important;
+  }
+  .ocean-bubbles {
+    display: none;
+  }
+}
