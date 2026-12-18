@@ -1,6 +1,11 @@
+import { baykusPieces } from './baykus'
 import { koiPieces } from './koi'
+import { sinekPieces } from './sinek'
+import { tavusPieces } from './tavus'
+import { tilkiPieces } from './tilki'
 
-export type Mode = 3 | 9 | 12
+export type CollectionMode = 9 | 10 | 12 | 14 | 16 | 18
+export type Mode = 3 | CollectionMode
 
 type Box = readonly [x: number, y: number, width: number, height: number]
 
@@ -23,6 +28,9 @@ type ModeSpec = {
 
 export type LevelSpec = {
   id: string
+  slug: string
+  /** The full puzzle size, including when the butterfly tutorial is open. */
+  mode: CollectionMode
   title: string
   viewBox: Box
   pieces: readonly Piece[]
@@ -100,6 +108,8 @@ export const pieces: readonly Piece[] = [
 
 export const level = {
   id: 'bahce.01',
+  slug: 'kelebek',
+  mode: 9,
   title: 'Kelebek Bahçesi',
   viewBox: [-20, 187, 974, 974],
   pieces,
@@ -114,6 +124,8 @@ export const level = {
 
 const koi = {
   id: 'koi.01',
+  slug: 'koi',
+  mode: 12,
   title: 'Ay Işığında Koi',
   viewBox: [0, 0, 1254, 1254],
   pieces: koiPieces,
@@ -125,8 +137,54 @@ const koi = {
   },
 } satisfies LevelSpec
 
-export const modes: Record<Mode, ModeSpec> = { ...level.modes, ...koi.modes }
+// New artworks share normalized coordinates. Fixed permutations keep interrupted
+// games resumable regardless of how the three tray slots were emptied.
+function artwork(
+  mode: CollectionMode,
+  slug: string,
+  title: string,
+  pieces: readonly Piece[],
+  rules: ModeSpec,
+): LevelSpec {
+  return {
+    id: slug + '.01',
+    slug,
+    mode,
+    title,
+    pieces,
+    viewBox: [0, 0, 1000, 1000],
+    modes: { [mode]: rules },
+  }
+}
+
+const byMode: Record<CollectionMode, LevelSpec> = {
+  9: level,
+  10: artwork(10, 'sinek', 'Sinek Kuşu', sinekPieces, {
+    deck: [0, 1, 2, 7, 4, 9, 3, 8, 5, 6],
+    rotation: [-1, -2, -3, -2, -1, -3, -1, 0, -2, -1],
+  }),
+  12: koi,
+  14: artwork(14, 'tilki', 'Kızıl Tilki', tilkiPieces, {
+    deck: [0, 1, 2, 8, 5, 11, 3, 9, 13, 7, 4, 12, 6, 10],
+    rotation: [-1, -2, -3, -1, -3, -2, -2, -1, -3, 0, -1, -1, -2, -3],
+  }),
+  16: artwork(16, 'baykus', 'Kutup Baykuşu', baykusPieces, {
+    deck: [0, 1, 2, 6, 15, 8, 4, 10, 13, 5, 12, 3, 9, 14, 7, 11],
+    rotation: [-1, -2, -3, -2, -3, -2, -1, -3, -2, -1, -2, -3, -1, 0, -2, -3],
+  }),
+  18: artwork(18, 'tavus', 'Tavus Kuşu', tavusPieces, {
+    deck: [0, 1, 2, 13, 5, 10, 17, 6, 14, 4, 9, 16, 7, 11, 3, 8, 15, 12],
+    rotation: [-1, -2, -3, -2, -3, -1, -2, -3, -2, -1, -3, -1, -2, -3, -1, -3, -2, -2],
+  }),
+}
+
+// Integer keys enumerate in ascending difficulty order. The tutorial is part of item 9.
+export const collection: readonly LevelSpec[] = Object.values(byMode)
+
+export function isMode(value: unknown): value is Mode {
+  return value === 3 || (typeof value === 'number' && Object.hasOwn(byMode, value))
+}
 
 export function levelFor(n: Mode): LevelSpec {
-  return n === 12 ? koi : level
+  return n === 3 ? level : byMode[n]
 }

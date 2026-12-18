@@ -1,8 +1,9 @@
 import { isWon, makeGame, place, type GameState } from './game'
-import { levelFor, type Mode } from './level'
+import { collection, isMode, levelFor, type Mode } from './level'
 
 // The tutorial and its nine-piece version still share the original butterfly save.
 const progressKey = (mode: Mode) => `vitra.${levelFor(mode).id}.v1`
+const badgeKey = (mode: Mode) => progressKey(mode) + '.completed'
 const soundKey = progressKey(3) + '.sound'
 const activeKey = 'vitra.active.v1'
 
@@ -13,7 +14,7 @@ function equalArrays(a: unknown, b: readonly (number | null)[]): boolean {
 function restore(record: unknown, mode: Mode): GameState | null {
   if (!record || typeof record !== 'object') return null
   const { n, rotation, selected, placed, remaining, slots } = record as Record<string, unknown>
-  if (n !== 3 && n !== 9 && n !== 12) return null
+  if (!isMode(n)) return null
   if (levelFor(n).id !== levelFor(mode).id) return null
   if (!Array.isArray(rotation) || rotation.length !== n || !rotation.every(Number.isSafeInteger))
     return null
@@ -32,14 +33,46 @@ function restore(record: unknown, mode: Mode): GameState | null {
   return { ...state, selected }
 }
 
+function recordCompletion(state: GameState): void {
+  if (state.n === 3 || !isWon(state)) return
+  try {
+    const key = badgeKey(state.n)
+    if (localStorage.getItem(key) !== '1') localStorage.setItem(key, '1')
+  } catch {
+    // A read-only browser can still restore the finished puzzle.
+  }
+}
+
+function readProgress(mode: Mode): GameState | null {
+  const raw = localStorage.getItem(progressKey(mode))
+  if (!raw) return null
+  const state = restore(JSON.parse(raw), mode)
+  // Older versions saved a solved board without a permanent collection badge.
+  if (state) recordCompletion(state)
+  return state
+}
+
+export function hasCompleted(mode: Mode): boolean {
+  try {
+    if (localStorage.getItem(badgeKey(mode)) === '1') return true
+    const state = readProgress(mode)
+    return !!state && state.n !== 3 && isWon(state)
+  } catch {
+    return false
+  }
+}
+
 export function loadGame(mode?: Mode): { state: GameState; audioOn: boolean } {
   let audioOn = true
   let target: Mode = mode ?? 3
   try {
     audioOn = localStorage.getItem(soundKey) !== '0'
-    if (mode === undefined && localStorage.getItem(activeKey) === levelFor(12).id) target = 12
-    const raw = localStorage.getItem(progressKey(target))
-    const state = raw && restore(JSON.parse(raw), target)
+    if (mode === undefined) {
+      const activeId = localStorage.getItem(activeKey)
+      const active = collection.find((art) => art.id === activeId)
+      if (active && active.mode !== 9) target = active.mode
+    }
+    const state = readProgress(target)
     if (state) return { state, audioOn }
   } catch {
     // Private browsing and corrupted storage must not block play.
@@ -48,6 +81,7 @@ export function loadGame(mode?: Mode): { state: GameState; audioOn: boolean } {
 }
 
 export function saveGame(state: GameState, audioOn: boolean): void {
+  recordCompletion(state)
   try {
     localStorage.setItem(progressKey(state.n), JSON.stringify(state))
     localStorage.setItem(soundKey, audioOn ? '1' : '0')

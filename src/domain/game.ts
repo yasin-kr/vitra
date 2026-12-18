@@ -1,4 +1,4 @@
-import { modes, type Mode } from './level'
+import { levelFor, type Mode } from './level'
 
 export type GameState = {
   n: Mode
@@ -10,7 +10,9 @@ export type GameState = {
 }
 
 export function makeGame(n: Mode): GameState {
-  const { deck, rotation } = modes[n]
+  const rules = levelFor(n).modes[n]
+  if (!rules) throw new Error('Missing puzzle rules for mode ' + n)
+  const { deck, rotation } = rules
   return {
     n,
     placed: [],
