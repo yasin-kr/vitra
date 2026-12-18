@@ -50,16 +50,17 @@ async function load(slug: string, item: Texture) {
     try {
       await image.decode()
     } catch {
-      if (textures.get(slug) !== item) return
-      if (!image.complete || !image.naturalWidth) {
-        if (!item.active) {
-          release(slug)
-          return
-        }
-        continue
-      }
+      // Safari can reject decode even when a usable image finished loading.
     }
     if (textures.get(slug) !== item) return
+    // A settled decoder alone is insufficient for a broken or cancelled request.
+    if (!image.complete || !image.naturalWidth || !image.naturalHeight) {
+      if (!item.active) {
+        release(slug)
+        return
+      }
+      continue
+    }
     item.size = size
     publish()
     return

@@ -94,7 +94,15 @@ export function useAssistance(
     }
   }, [stage, playing, waiting, dispatch, sound])
 
-  const blocked = !playing || isWon(game) || stage !== 'play' || watching || size === 'missing'
+  // Resuming an existing masterpiece (or skipping the opening) can reach
+  // play before a single texture is ready. Never charge for an empty recall.
+  const blocked =
+    !playing ||
+    isWon(game) ||
+    stage !== 'play' ||
+    watching ||
+    size === 'missing' ||
+    (masterpiece && !size)
   function hint() {
     if (blocked || game.guided !== undefined || game.selected === null || !credits.spend(id, kind))
       return
