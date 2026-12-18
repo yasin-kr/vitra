@@ -1,6 +1,8 @@
-# VİTRA · Kelebek Bahçesi
+# VİTRA · Kelebek Bahçesi ve Ay Işığında Koi
 
-Türkçe, dokunmatik ve fare ile oynanan vitray bulmacası. İlk tur üç camla hareketi öğretir. İkinci tur aynı eseri dokuz cam ile yeniden kurar. İlerleme ve ses tercihi tarayıcıda saklanır. Aynı adres altında sonraki sürümler kaydı okur. Yerel dosyadan veya farklı bir alan adından kayıt otomatik taşınmaz.
+Türkçe, dokunmatik ve fare ile oynanan vitray bulmacası. [Kelebek Bahçesi](https://yasin-kr.github.io/vitra/?eser=kelebek) üç camla hareketi öğretir, ardından aynı eseri dokuz camla yeniden kurarsın. [Ay Işığında Koi](https://yasin-kr.github.io/vitra/?eser=koi) on iki parçadan oluşur. Tepsideki üç camdan birini yerleştirince sıradaki cam gelir.
+
+Başlığın yanındaki okla eser değiştir. İki vitrayın ilerlemesi ayrı, ses tercihi ortak kaydedilir. Ana adres en son oynadığın eseri açar. Kayıtlar aynı cihaz, tarayıcı ve alan adında kalır.
 
 ## Geliştirme
 
@@ -20,7 +22,7 @@ npm run dev
 
 | Konum | Sorumluluk |
 | --- | --- |
-| src/domain/level.ts | Eserin SVG koordinatları, cam sınırları, tepsi sıralaması ve başlangıç açıları |
+| src/domain/level.ts ve koi.ts | Eserlerin SVG koordinatları, cam sınırları, tepsi sıralaması ve başlangıç açıları |
 | src/domain/game.ts | Seçme, döndürme, yerleştirme ve tamamlama kuralları |
 | src/domain/storage.ts | Kayıtları doğrulama ve geri yükleme |
 | src/game/geometry.ts | Parmak teması, ekran ölçeği, yuva mesafesi ve konum dönüşümleri |
@@ -44,14 +46,18 @@ GitHub Pages için hedef depo `yasin-kr/vitra`. Deponun Pages ayarlarında yayı
 3. Döndürdükten hemen sonra sürükle. Doğru yuvada yalnızca ilgili camın parlamasını kontrol et.
 4. Sesi kapat, sayfayı yenile ve kaydını doğrula.
 5. Üç camı ve ardından dokuz camı tamamla. Son yerleştirmede vitray aynı konumda kalmalı.
+6. Koi'ye geç, bir camı yerleştir. Kelebeğe dönüp Koi'yi yeniden aç. İlk cam yerinde kalmalı.
+7. iPhone'da kulaklığı çıkarıp yardım menüsünde **Cam sesini dene** düğmesine dokun. Safari'de sekmeyi değiştirip geri dön ve bir camı döndür. Ses kontrolü için gerçek cihaz gerekir.
 
 ## Varlıklar
 
-Kelebek görseli VİTRA konsept çalışmasından gelir. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
+Kelebek görseli VİTRA konsept çalışmasından gelir. Koi görseli bu oyun için üretildi. Cam sınırları görselin altın hatlarını izler. Cormorant Garamond ve Jost tiplerinin SIL Open Font License metinleri public/assets dizinindedir.
 
 ### Ses kayıtları
 
-VİTRA 0.2.1 sürümünde sesler gerçek cam kayıtlarından hazırlanır. Üç dönüş ve üç yerleşme sesi sırayla oynatılır. İpucu, geri alma, yanlış yuvadan dönüş ve tamamlanma için ayrı ses ayarları kullanılır. Son cam yerleştikten 240 ms sonra tamamlanma sesi girer. Dokuz mono WAV dosyası (32 kHz, 16 bit) oyunla dağıtılır. Oyuncu bir ses hizmetine bağlanmaz.
+Üç dönüş ve üç yerleşme sesi sırayla oynatılır. İpucu, geri alma, yanlış yuvadan dönüş ve tamamlanma için ayrı ses ayarları kullanılır. Son cam yerleştikten 240 ms sonra tamamlanma sesi girer. Dokuz mono WAV dosyası (32 kHz, 16 bit) oyunla dağıtılır. Oyuncu bir ses hizmetine bağlanmaz.
+
+0.3.0 sürümünde dönüş sesleri 7 dB, yerleşme sesleri 5,5 dB yükseltildi. Çıkışta üst üste gelen seslerin tepe noktaları yumuşatılır. Ses denemesi, destekleyen tarayıcılarda [medya oynatma modunu](https://developer.mozilla.org/en-US/docs/Web/API/AudioSession/type) seçer ve bu tercihi saklar. Bu mod başka bir uygulamadaki müziği duraklatabilir. Sekme arka plana geçince önceki ses modu geri yüklenir. Oyun sesini kapatmak medya tercihini siler.
 
 Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamında paylaşılmıştır. Kısa kesitlerin ses seviyeleri dengelendi, bazı frekanslar yumuşatıldı, girişler ve çıkışlar düzenlendi. Temas seslerinin bazılarında oynatma hızı hafifçe ayarlandı.
 
