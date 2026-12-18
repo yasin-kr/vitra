@@ -6,6 +6,8 @@ const progressKey = (mode: Mode) => `vitra.${levelFor(mode).id}.v1`
 const badgeKey = (mode: Mode) => progressKey(mode) + '.completed'
 const soundKey = progressKey(3) + '.sound'
 const activeKey = 'vitra.active.v1'
+const recentKey = 'vitra.recent.v1'
+const artworkIds = new Set(collection.map(({ id }) => id))
 
 function equalArrays(a: unknown, b: readonly (number | null)[]): boolean {
   return Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i])
@@ -62,6 +64,34 @@ export function hasCompleted(mode: Mode): boolean {
   }
 }
 
+export function hasProgress(state: GameState): boolean {
+  if (isWon(state)) return false
+  if (state.placed.length) return true
+  const initial = levelFor(state.n).modes[state.n]!.rotation
+  if (state.rotation.some((turn, id) => turn !== initial[id])) return true
+  // Reaching the full butterfly from the tutorial counts even before the first
+  // turn. A new replay after earning the badge starts with no progress.
+  return state.n === 9 && !hasCompleted(9)
+}
+
+export function recentArtworkIds(): string[] {
+  try {
+    const active = localStorage.getItem(activeKey)
+    const legacy = active && artworkIds.has(active) ? [active] : []
+    const raw = localStorage.getItem(recentKey)
+    if (!raw) return legacy
+    try {
+      const ids: unknown = JSON.parse(raw)
+      if (!Array.isArray(ids)) return legacy
+      return [...new Set(ids.filter((id): id is string => artworkIds.has(id)))]
+    } catch {
+      return legacy
+    }
+  } catch {
+    return []
+  }
+}
+
 export function loadGame(mode?: Mode): { state: GameState; audioOn: boolean } {
   let audioOn = true
   let target: Mode = mode ?? 3
@@ -80,12 +110,27 @@ export function loadGame(mode?: Mode): { state: GameState; audioOn: boolean } {
   return { state: makeGame(target), audioOn }
 }
 
+export function saveSound(audioOn: boolean): void {
+  try {
+    localStorage.setItem(soundKey, audioOn ? '1' : '0')
+  } catch {
+    // Audio can still be toggled for this session.
+  }
+}
+
 export function saveGame(state: GameState, audioOn: boolean): void {
   recordCompletion(state)
+  saveSound(audioOn)
   try {
+    const id = levelFor(state.n).id
+    // Read the previous active artwork before replacing it on a legacy profile.
+    const recent = recentArtworkIds().filter((other) => other !== id)
+    if (hasProgress(state)) recent.unshift(id)
     localStorage.setItem(progressKey(state.n), JSON.stringify(state))
-    localStorage.setItem(soundKey, audioOn ? '1' : '0')
-    localStorage.setItem(activeKey, levelFor(state.n).id)
+    localStorage.setItem(activeKey, id)
+    // An empty list also distinguishes fresh, untouched boards from legacy saves.
+    const raw = JSON.stringify(recent)
+    if (localStorage.getItem(recentKey) !== raw) localStorage.setItem(recentKey, raw)
   } catch {
     // Keep the session playable when persistent storage is unavailable.
   }

@@ -9,4 +9,11 @@ export {
   type Piece,
 } from './level'
 export { isWon, makeGame, place, rotate, select, turnsNeeded, type GameState } from './game'
-export { hasCompleted, loadGame, saveGame } from './storage'
+export {
+  hasCompleted,
+  hasProgress,
+  loadGame,
+  recentArtworkIds,
+  saveGame,
+  saveSound,
+} from './storage'
