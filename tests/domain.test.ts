@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  collection,
+  hasCompleted,
   isWon,
   level,
   levelFor,
@@ -12,12 +14,24 @@ import {
   select,
   turnsNeeded,
   type GameState,
+  type Mode,
 } from '../src/domain'
 import { instructions } from '../src/game/messages'
 
 function align(state: GameState, id: number): GameState {
   const turns = turnsNeeded(state, id)
   for (let n = 0; n < turns; n++) state = rotate(state, id)
+  return state
+}
+
+function solve(n: Mode) {
+  let state = makeGame(n)
+  for (let i = 0; i < n; i++) {
+    const id = state.selected
+    if (id === null) throw new Error('No glass left before completion')
+    state = place(align(state, id), id, id)
+  }
+  expect(isWon(state)).toBe(true)
   return state
 }
 
@@ -149,8 +163,95 @@ describe('Koi level', () => {
   })
 })
 
+describe('Artwork collection', () => {
+  it('orders six distinct artworks and groups the tutorial with the butterfly', () => {
+    expect(collection.map(({ mode, slug, title }) => [mode, slug, title])).toEqual([
+      [9, 'kelebek', 'Kelebek Bahçesi'],
+      [10, 'sinek', 'Sinek Kuşu'],
+      [12, 'koi', 'Ay Işığında Koi'],
+      [14, 'tilki', 'Kızıl Tilki'],
+      [16, 'baykus', 'Kutup Baykuşu'],
+      [18, 'tavus', 'Tavus Kuşu'],
+    ])
+    expect(new Set(collection.map((art) => art.id)).size).toBe(collection.length)
+    expect(levelFor(3)).toBe(collection[0])
+  })
+
+  it.each(collection)('provides a complete deck and a named hint for $slug', (art) => {
+    const n = art.mode
+    const game = makeGame(n)
+    const order = [...game.slots, ...game.remaining]
+    expect(levelFor(n)).toBe(art)
+    expect(art.pieces).toHaveLength(n)
+    expect(order).toHaveLength(n)
+    expect(game.rotation).toHaveLength(n)
+    if (n !== 9) expect(game.slots).toEqual([0, 1, 2])
+    if (n !== 9 && n !== 12) expect(art.viewBox).toEqual([0, 0, 1000, 1000])
+    for (const [id, piece] of art.pieces.entries()) {
+      expect(piece.id).toBe(id)
+      expect(piece.name.trim()).not.toBe('')
+      expect(piece.box[2]).toBeGreaterThan(0)
+      expect(piece.box[3]).toBeGreaterThan(0)
+      expect(order).toContain(id)
+      expect([-3, -2, -1, 0]).toContain(game.rotation[id])
+    }
+    expect(instructions(game, true)).toContain(art.pieces[0].name)
+    expect(instructions(game, false).length).toBeGreaterThan(0)
+    expect(instructions(place(align(game, 0), 0, 0), false)).toBe('1 / ' + n + ' cam yerinde')
+  })
+})
+
+describe('Collection badges', () => {
+  it('does not treat the tutorial as a completed artwork', () => {
+    useMemoryStorage()
+    saveGame(solve(3), true)
+    expect(hasCompleted(3)).toBe(false)
+    expect(hasCompleted(9)).toBe(false)
+    expect(collection.some(({ mode }) => hasCompleted(mode))).toBe(false)
+    saveGame(solve(9), true)
+    saveGame(makeGame(3), true)
+    expect(hasCompleted(9)).toBe(true)
+  })
+
+  it.each(collection)(
+    'keeps the $slug badge after replay without marking other works',
+    ({ mode }) => {
+      useMemoryStorage()
+      saveGame(solve(mode), false)
+      saveGame(makeGame(mode), false)
+      expect(loadGame()).toEqual({ state: makeGame(mode), audioOn: false })
+      expect(collection.filter((art) => hasCompleted(art.mode)).map((art) => art.mode)).toEqual([
+        mode,
+      ])
+    },
+  )
+
+  it('migrates valid old wins from either a board read or a collection read', () => {
+    const store = useMemoryStorage()
+    store.set('vitra.bahce.01.v1', JSON.stringify(solve(9)))
+    store.set('vitra.koi.01.v1', JSON.stringify(solve(12)))
+    expect(hasCompleted(9)).toBe(true)
+    expect(isWon(loadGame(12).state)).toBe(true)
+    store.delete('vitra.bahce.01.v1')
+    store.delete('vitra.koi.01.v1')
+    expect(hasCompleted(9)).toBe(true)
+    expect(hasCompleted(12)).toBe(true)
+  })
+
+  it('does not migrate invalid or cross-artwork wins', () => {
+    const store = useMemoryStorage()
+    const badKoi = solve(12)
+    badKoi.placed[0] = badKoi.placed[1]
+    for (const raw of ['{', JSON.stringify(solve(9)), JSON.stringify(badKoi)]) {
+      store.set('vitra.koi.01.v1', raw)
+      expect(hasCompleted(12)).toBe(false)
+    }
+  })
+})
+
 describe('Local progress', () => {
-  it.each([3, 9, 12] as const)('can complete and resume %i pieces in different orders', (n) => {
+  const modes: Mode[] = [3, ...collection.map((art) => art.mode)]
+  it.each(modes)('can complete and resume %i pieces in different orders', (n) => {
     useMemoryStorage()
     for (let seed = 0; seed < 12; seed++) {
       let state = makeGame(n)
@@ -169,6 +270,18 @@ describe('Local progress', () => {
       expect(state.selected).toBeNull()
       expect(state.slots).toEqual([null, null, null])
     }
+  })
+
+  it('preserves one independent save for every artwork and a shared sound setting', () => {
+    useMemoryStorage()
+    const states = collection.map(({ mode }) => place(align(makeGame(mode), 0), 0, 0))
+    for (const state of states) saveGame(state, state.n !== 18)
+    expect(loadGame().state.n).toBe(18)
+    for (const state of states) {
+      expect(loadGame(state.n)).toEqual({ state, audioOn: false })
+      expect(hasCompleted(state.n)).toBe(false)
+    }
+    expect(loadGame(3).state).toEqual(states[0])
   })
 
   it('restores a v1 HTML save even when the selected glass is partly turned', () => {
@@ -236,6 +349,7 @@ describe('Local progress', () => {
     vi.stubGlobal('localStorage', { getItem: denied, setItem: denied })
     expect(loadGame()).toEqual({ state: makeGame(3), audioOn: true })
     expect(loadGame(12)).toEqual({ state: makeGame(12), audioOn: true })
+    expect(hasCompleted(18)).toBe(false)
     expect(() => saveGame(makeGame(9), false)).not.toThrow()
   })
 })
