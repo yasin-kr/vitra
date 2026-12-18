@@ -1,5 +1,5 @@
 import { isWon, makeGame, place, type GameState } from './game'
-import { collection, isMode, levelFor, type Mode } from './level'
+import { allArtworks, isMode, levelFor, type Mode } from './level'
 
 // The tutorial and its nine-piece version still share the original butterfly save.
 const progressKey = (mode: Mode) => `vitra.${levelFor(mode).id}.v1`
@@ -7,7 +7,7 @@ const badgeKey = (mode: Mode) => progressKey(mode) + '.completed'
 const soundKey = progressKey(3) + '.sound'
 const activeKey = 'vitra.active.v1'
 const recentKey = 'vitra.recent.v1'
-const artworkIds = new Set(collection.map(({ id }) => id))
+const artworkIds = new Set(allArtworks.map(({ id }) => id))
 
 function equalArrays(a: unknown, b: readonly (number | null)[]): boolean {
   return Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i])
@@ -99,7 +99,7 @@ export function loadGame(mode?: Mode): { state: GameState; audioOn: boolean } {
     audioOn = localStorage.getItem(soundKey) !== '0'
     if (mode === undefined) {
       const activeId = localStorage.getItem(activeKey)
-      const active = collection.find((art) => art.id === activeId)
+      const active = allArtworks.find((art) => art.id === activeId)
       if (active && active.mode !== 9) target = active.mode
     }
     const state = readProgress(target)

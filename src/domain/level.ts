@@ -1,10 +1,11 @@
 import { baykusPieces } from './baykus'
+import { hayatPieces } from './hayat'
 import { koiPieces } from './koi'
 import { sinekPieces } from './sinek'
 import { tavusPieces } from './tavus'
 import { tilkiPieces } from './tilki'
 
-export type CollectionMode = 9 | 10 | 12 | 14 | 16 | 18
+export type CollectionMode = 9 | 10 | 12 | 14 | 16 | 18 | 20
 export type Mode = 3 | CollectionMode
 
 type Box = readonly [x: number, y: number, width: number, height: number]
@@ -176,10 +177,16 @@ const byMode: Record<CollectionMode, LevelSpec> = {
     deck: [0, 1, 2, 13, 5, 10, 17, 6, 14, 4, 9, 16, 7, 11, 3, 8, 15, 12],
     rotation: [-1, -2, -3, -2, -3, -1, -2, -3, -2, -1, -3, -1, -2, -3, -1, -3, -2, -2],
   }),
+  20: artwork(20, 'hayat', 'Hayat Ağacı', hayatPieces, {
+    deck: [0, 1, 2, 15, 6, 11, 4, 17, 9, 13, 3, 19, 8, 16, 5, 10, 18, 7, 14, 12],
+    rotation: [-1, -3, -2, -2, -1, -3, -2, -1, -3, -2, -3, -1, -2, -3, -2, -1, -3, -1, -2, -3],
+  }),
 }
 
-// Integer keys enumerate in ascending difficulty order. The tutorial is part of item 9.
-export const collection: readonly LevelSpec[] = Object.values(byMode)
+// Only the six regular windows count towards opening the bonus.
+export const bonus = byMode[20]
+export const collection: readonly LevelSpec[] = Object.values(byMode).filter((art) => art !== bonus)
+export const allArtworks: readonly LevelSpec[] = [...collection, bonus]
 
 export function isMode(value: unknown): value is Mode {
   return value === 3 || (typeof value === 'number' && Object.hasOwn(byMode, value))

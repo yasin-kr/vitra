@@ -1,4 +1,6 @@
 export {
+  allArtworks,
+  bonus,
   collection,
   level,
   levelFor,
