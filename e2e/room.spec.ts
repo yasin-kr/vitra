@@ -132,6 +132,7 @@ test.describe('Önceki sürümden kalan vitraylar', () => {
 test.describe('Altı rozeti önceden kazanmış oyuncu', () => {
   test.use({
     reducedMotion: 'no-preference',
+    serviceWorkers: 'block',
     storageState: async ({ baseURL }, provide) => {
       const localStorage = collection.map(({ id }) => ({
         name: 'vitra.' + id + '.v1.completed',
@@ -156,6 +157,28 @@ test.describe('Altı rozeti önceden kazanmış oyuncu', () => {
     await expect(hint).toHaveAttribute('data-count', '0')
     await page.goto('./?eser=koi')
     await expect(hint).toHaveAttribute('data-count', '3')
+  })
+
+  test('Doku beklenirken açılışı geçmek Hatırla hakkını harcatmaz', async ({ page }) => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.context().route('**/assets/hayat*.webp', async (route) => {
+      await gate
+      await route.continue()
+    })
+    const recall = page.locator('#recall')
+    try {
+      await page.goto('./?eser=hayat', { waitUntil: 'domcontentloaded' })
+      await page.locator('#skip-preview').click()
+      await expect(recall).toBeDisabled()
+      await expect(recall).toHaveAttribute('data-count', '3')
+    } finally {
+      release()
+    }
+    await expect(recall).toBeEnabled()
+    await expect(recall).toHaveAttribute('data-count', '3')
   })
 
   test('Beş saniyelik açılış sonrası yalnızca üç kez ikişer saniye hatırlanabilir', async ({

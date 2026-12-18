@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+// Use the browser network for fault injection. The real service worker
+// has its own online, offline and removal scenario in offline.spec.ts.
+test.use({ serviceWorkers: 'block' })
+
 test('Yerel saati izler, ses seviyelerini ve grafik tercihini yenilemede korur', async ({
   page,
 }) => {
@@ -44,16 +48,23 @@ test('Koleksiyon yalnızca kartları açar, büyük doku gecikirse oynanabilir �
     if (/\/(kelebek|baykus|koi|sinek|tavus|tilki|hayat)\.webp$/.test(request.url()))
       full.push(request.url())
   })
-  await page.route('**/assets/koi.webp', (route) => route.abort())
+  let intercepted = 0
+  await page.context().route('**/assets/koi.webp', async (route) => {
+    intercepted++
+    await route.fulfill({ status: 503, contentType: 'text/plain', body: 'Offline' })
+  })
   await page.goto('./?sayfa=koleksiyonlar')
   await expect(page.locator('#open-koi img')).toHaveAttribute('src', /koi-thumb.webp/)
   expect(full).toHaveLength(0)
   await page.locator('#open-koi').click()
-  await expect(page.locator('#atlas')).toHaveAttribute('href', /koi-(thumb|small).webp/)
+  await expect.poll(() => intercepted).toBeGreaterThan(0)
+  const atlas = page.locator('#atlas')
+  await expect(atlas).toHaveAttribute('href', /koi-(thumb|small)\.webp/)
   await page.locator('#p0').press('Enter')
   await page.locator('#s0').click()
   await expect(page.locator('#g0')).toBeVisible()
   expect(full.some((url) => url.endsWith('koi.webp'))).toBe(true)
+  await expect(atlas).toHaveAttribute('href', /koi-(thumb|small)\.webp/)
 })
 test('Son camın gösterisi geçilebilir ve yenilemede tekrarlanmaz', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
