@@ -2,17 +2,25 @@ import { useRef } from 'react'
 import type { GameController } from '../game/useGame'
 import { Icon } from './Icon'
 export function Header({ ui, cancel }: { ui: GameController; cancel: () => void }) {
+  const playing = ui.screen.page === 'game'
+  const home = ui.screen.page === 'home'
+  const destinations = { home: 'Ana sayfa', collection: 'Koleksiyonlar', gallery: 'Galerim' }
+  const backLabel = {
+    home: 'Ana sayfaya dön',
+    collection: 'Koleksiyona dön',
+    gallery: 'Galerime dön',
+  }[ui.parent]
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <header>
-      {!ui.atHome && (
+      {!home && (
         <button
-          id="artwork"
+          id={playing ? 'artwork' : 'back-home'}
           className="back-gallery"
-          aria-label="Koleksiyona dön"
+          aria-label={backLabel}
           onClick={() => {
             cancel()
-            ui.goHome()
+            ui.goBack()
           }}
         >
           <svg
@@ -24,7 +32,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           >
             <path d="m14 5-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span>Koleksiyon</span>
+          <span>{destinations[ui.parent]}</span>
         </button>
       )}
       <button
@@ -38,7 +46,13 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
       >
         <Icon name="help" />
       </button>
-      <div className="mark">
+      <button
+        type="button"
+        className="mark"
+        aria-label="VİTRA ana sayfa"
+        onClick={ui.goHome}
+        disabled={home}
+      >
         <div className="wordmark">VİTRA</div>
         <div className="ornament">
           <svg
@@ -51,7 +65,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
             <path d="M0 12C19 12 13 4 23 8c4 2 7 6 9 10C31 10 27 5 32 1c5 4 1 9 0 17 2-4 5-8 9-10 10-4 4 4 23 4M21 12q6 2 11 7 5-5 11-7M0 12l4-1 4 1-4 1zm56 0 4-1 4 1-4 1z" />
           </svg>
         </div>
-      </div>
+      </button>
       <button
         id="sound"
         className="round"
@@ -108,9 +122,9 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           </small>
         )}
         <button className="gold" id="continue" onClick={() => dialog.current?.close()}>
-          {ui.atHome ? 'Koleksiyona dön' : 'Oyuna dön'}
+          {playing ? 'Oyuna dön' : 'Kapat'}
         </button>
-        {!ui.atHome && (
+        {playing && (
           <button
             className="secondary"
             id="again"

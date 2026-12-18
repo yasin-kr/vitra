@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef } from 'react'
 
-export const Atmosphere = memo(function Atmosphere() {
+export const Atmosphere = memo(function Atmosphere({ scenic = false }: { scenic?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
@@ -58,7 +58,7 @@ export const Atmosphere = memo(function Atmosphere() {
   }, [])
   return (
     <>
-      <div className="backdrop" />
+      <div className={scenic ? 'backdrop scenic' : 'backdrop'} />
       <div className="rays" />
       <svg className="grain" aria-hidden="true">
         <filter id="noise">

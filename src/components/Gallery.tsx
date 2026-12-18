@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react'
-import { collection, isWon, type LevelSpec, type CollectionMode } from '../domain'
+import { type LevelSpec, type CollectionMode } from '../domain'
 import type { GameController } from '../game/useGame'
 import { Definitions } from './Glass'
 import { Icon } from './Icon'
@@ -13,7 +13,7 @@ const light: Record<CollectionMode, string> = {
   18: '#2fc7a2',
 }
 
-const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
+export const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
   if (art.mode !== 9) {
     return (
       <img
@@ -41,7 +41,7 @@ const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
   )
 })
 
-function Filigree() {
+export function Filigree() {
   return (
     <svg
       viewBox="0 0 124 26"
@@ -58,7 +58,7 @@ function Filigree() {
 }
 
 // Shallow diagonal leaf sprays at the outside edges of the album.
-function Leaves() {
+export function Leaves() {
   return (
     <svg viewBox="0 0 245 480" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
       <path d="M-20 445Q96 362 63 252T109 50Q137 29 139 3M-15 359C83 303 15 149 61 73M24 405Q132 274 163 242T226 159M33 388Q42 300 130 202" />
@@ -76,29 +76,10 @@ function Leaves() {
 }
 
 export function Gallery({ ui }: { ui: GameController }) {
-  const works = collection.map((art) => {
-    const { game, completed } = ui.album.get(art.id)!
-    const training = game.n === 3
-    const solved = isWon(game)
-    const started =
-      !solved &&
-      (game.placed.length > 0 ||
-        game.rotation.some((value, id) => value !== art.modes[game.n]!.rotation[id]))
-    const caption = started
-      ? game.placed.length + ' / ' + game.n + ' parça'
-      : solved && !training
-        ? 'Tamamlandı'
-        : training && !solved
-          ? 'Eğitim + 9 parça'
-          : art.mode + ' parça'
-    return { art, game, completed, started, caption, training, solved }
-  })
-  const completed = works.filter((item) => item.completed).length
+  const { works, featured: target } = ui
+  const completed = ui.finished.length
   const finished = completed === works.length
-  const resume =
-    works.find((item) => item.started && item.art.id === ui.level.id) ??
-    works.find((item) => item.started)
-  const target = resume ?? works.find((item) => !item.completed)
+  const resume = target?.started
   const action = resume
     ? 'Devam et'
     : target?.training && !target.solved
@@ -131,57 +112,66 @@ export function Gallery({ ui }: { ui: GameController }) {
         </div>
       </div>
       <div className="gallery-grid">
-        {works.map(({ art, game, caption, started, completed }, index) => (
-          <button
-            type="button"
-            id={'open-' + art.slug}
-            key={art.id}
-            className="exhibit"
-            data-completed={completed}
-            aria-label={
-              art.title + ', ' + caption + (completed && started ? ', rozet kazanıldı' : '')
-            }
-            style={{ '--glow': light[art.mode], '--i': index } as CSSProperties}
-            onClick={() => ui.openArtwork(art)}
-          >
-            <span className="window-art" aria-hidden="true">
-              <span className="glass-disk">
-                <Miniature art={art} />
-              </span>
-              <svg
-                className="art-ring"
-                viewBox="0 0 200 200"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth=".75"
-              >
-                <circle cx="100" cy="100" r="98" />
-                {started && (
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="98"
-                    className="inlay"
-                    pathLength="100"
-                    strokeDasharray={(100 * game.placed.length) / game.n + ' 100'}
-                    transform="rotate(-90 100 100)"
-                  />
-                )}
-                <path
-                  d="M100-5Q101 1 106 2Q101 3 100 10Q99 3 94 2Q99 1 100-5Z"
-                  fill="currentColor"
-                />
-              </svg>
-              {completed && (
-                <span className="seal">
-                  <Icon name="tick" />
+        {works.map(({ art, game, started, completed, training, solved }, index) => {
+          const caption = started
+            ? game.placed.length + ' / ' + game.n + ' parça'
+            : solved && !training
+              ? 'Tamamlandı'
+              : training && !solved
+                ? 'Eğitim + 9 parça'
+                : art.mode + ' parça'
+          return (
+            <button
+              type="button"
+              id={'open-' + art.slug}
+              key={art.id}
+              className="exhibit"
+              data-completed={completed}
+              aria-label={
+                art.title + ', ' + caption + (completed && started ? ', rozet kazanıldı' : '')
+              }
+              style={{ '--glow': light[art.mode], '--i': index } as CSSProperties}
+              onClick={() => ui.openArtwork(art)}
+            >
+              <span className="window-art" aria-hidden="true">
+                <span className="glass-disk">
+                  <Miniature art={art} />
                 </span>
-              )}
-            </span>
-            <span className="work-title">{art.title}</span>
-            <span className={'work-stats' + (started ? ' started' : '')}>{caption}</span>
-          </button>
-        ))}
+                <svg
+                  className="art-ring"
+                  viewBox="0 0 200 200"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth=".75"
+                >
+                  <circle cx="100" cy="100" r="98" />
+                  {started && (
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="98"
+                      className="inlay"
+                      pathLength="100"
+                      strokeDasharray={(100 * game.placed.length) / game.n + ' 100'}
+                      transform="rotate(-90 100 100)"
+                    />
+                  )}
+                  <path
+                    d="M100-5Q101 1 106 2Q101 3 100 10Q99 3 94 2Q99 1 100-5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                {completed && (
+                  <span className="seal">
+                    <Icon name="tick" />
+                  </span>
+                )}
+              </span>
+              <span className="work-title">{art.title}</span>
+              <span className={'work-stats' + (started ? ' started' : '')}>{caption}</span>
+            </button>
+          )
+        })}
       </div>
       <div className="collection-footer">
         {target ? (
