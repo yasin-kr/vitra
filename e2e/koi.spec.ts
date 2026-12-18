@@ -31,9 +31,10 @@ test('Koi doğrudan açılır, on iki cam yerleşir ve aynı eser tekrar oynanı
 })
 
 test('Kelebek ve Koi arasında geçiş ve yenileme iki kaydı ayrı tutar', async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./?eser=kelebek')
   await seat(page, 0, 0)
   await page.locator('#artwork').click()
+  await page.locator('#open-koi').click()
   await expect(page).toHaveURL(/eser=koi/)
   await expect(page.locator('.socket')).toHaveCount(12)
   await seat(page, 1, 2)
@@ -42,6 +43,7 @@ test('Kelebek ve Koi arasında geçiş ve yenileme iki kaydı ayrı tutar', asyn
   await expect(page.locator('#s0')).toBeVisible()
   await expect(page.locator('#p3')).toBeVisible()
   await page.locator('#artwork').click()
+  await page.locator('#open-kelebek').click()
   await expect(page).toHaveURL(/eser=kelebek/)
   await page.reload()
   await expect(page.locator('h1')).toContainText('Kelebek Bahçesi')
@@ -49,6 +51,7 @@ test('Kelebek ve Koi arasında geçiş ve yenileme iki kaydı ayrı tutar', asyn
   await expect(page.locator('#s1')).toBeVisible()
   await expect(page.locator('.socket')).toHaveCount(2)
   await page.locator('#artwork').click()
+  await page.locator('#open-koi').click()
   await expect(page.locator('#g1')).toBeVisible()
   await expect(page.locator('.socket')).toHaveCount(11)
 })

@@ -34,7 +34,7 @@ async function activateButton(locator: Locator, touch: boolean) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./?eser=kelebek')
   await expect(page.locator('#p0')).toBeVisible()
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await expect(page.locator('#undo')).toBeDisabled()
@@ -107,6 +107,12 @@ test('Dokunma veya klavye ile yuvaya yerleştirme ve dokuz parçaya geçiş', as
   await activateButton(page.locator('#s0'), touch)
   await checkPlaced(page, 0)
   await expect(page.locator('#p6')).toBeVisible()
+  // The introductory three pieces alone do not earn a collection badge.
+  await activateButton(page.locator('#artwork'), touch)
+  await expect(page.locator('#collection-progress')).toContainText(/0\s*\/\s*6/)
+  await page.locator('#open-kelebek').click()
+  await expect(page.locator('.socket')).toHaveCount(8)
+  await checkPlaced(page, 0)
 })
 
 test('Yardım oyuna döner ve ses tercihi yenilemeden sonra korunur', async ({ page }) => {

@@ -31,7 +31,7 @@ test('Dönüş ve yerleşme ayrı cam kayıtlarını çalar, sessiz mod ikisini 
     }
   })
 
-  await page.goto('./')
+  await page.goto('./?eser=kelebek')
   const played = () => page.evaluate(() => (window as AudioTestWindow).playedGlass ?? [])
   const sound = page.locator('#sound')
   await expect(sound).toHaveAttribute('aria-pressed', 'true')
