@@ -8,16 +8,29 @@ import finish from './finish.wav?url'
 import brush from './brush.wav?url'
 import tap from './tap.wav?url'
 
-// Vite gives each recording its own content hash, also under /vitra/.
+// The short friction and tap recordings need a little more lift than the
+// stronger contact sound. Leave the samples unmodified in the asset library.
+function lift(level: number, dB: number) {
+  return level * 10 ** (dB / 20)
+}
+
 export const cues = {
-  place: { takes: [place1, place2, place3], volume: 1, delay: 0 },
-  turn: { takes: [turn1, turn2, turn3], volume: 1, delay: 0 },
-  return: { takes: [brush], volume: 0.78, delay: 0 },
-  undo: { takes: [brush], volume: 1, delay: 0 },
-  hint: { takes: [tap], volume: 0.68, delay: 0 },
+  place: { takes: [place1, place2, place3], volume: lift(1, 5.5), delay: 0 },
+  turn: { takes: [turn1, turn2, turn3], volume: lift(1, 7), delay: 0 },
+  return: { takes: [brush], volume: lift(0.78, 7), delay: 0 },
+  undo: { takes: [brush], volume: lift(1, 7), delay: 0 },
+  hint: { takes: [tap], volume: lift(0.68, 7), delay: 0 },
   // Leave the final glass contact audible before the long ring.
-  finish: { takes: [finish], volume: 0.85, delay: 0.24 },
+  finish: { takes: [finish], volume: lift(0.85, 6), delay: 0.24 },
 } as const
+
+// Linear up to 0.70. The odd curve only rounds off the highest transients
+// on the shared output, leaving headroom when two sounds overlap.
+export const peakCurve = Float32Array.from({ length: 4097 }, (_, i) => {
+  const x = i / 2048 - 1
+  const a = Math.abs(x)
+  return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.12 * Math.tanh((a - 0.7) / 0.12))
+})
 
 export type GlassCue = keyof typeof cues
 export const recordings = new Set(Object.values(cues).flatMap((cue) => [...cue.takes]))

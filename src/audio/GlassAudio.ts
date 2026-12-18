@@ -1,4 +1,22 @@
-import { cues, recordings, type GlassCue } from './resonance'
+import { cues, peakCurve, recordings, type GlassCue } from './resonance'
+
+const mediaKey = 'vitra.media.v1'
+type AudioSession = { type: string }
+function getSession(): AudioSession | undefined {
+  try {
+    return (navigator as Navigator & { audioSession?: AudioSession }).audioSession
+  } catch {
+    return undefined
+  }
+}
+
+function savedMediaMode() {
+  try {
+    return localStorage.getItem(mediaKey) === '1'
+  } catch {
+    return false
+  }
+}
 
 interface Voice {
   source: AudioBufferSourceNode
@@ -10,7 +28,12 @@ interface Voice {
 // audio device until the player touches a piece, uses the keyboard or enables sound.
 export class GlassAudio {
   private enabled = true
+  readonly supportsMediaMode = !!getSession()
+  private mediaMode = this.supportsMediaMode && savedMediaMode()
+  private previousSession?: string
   private context?: AudioContext
+  private output?: WaveShaperNode
+  private resuming?: Promise<void>
   private readonly voices = new Set<Voice>()
   private readonly files = new Map<string, Promise<ArrayBuffer | null>>()
   private readonly buffers = new Map<string, Promise<AudioBuffer | null>>()
@@ -52,6 +75,43 @@ export class GlassAudio {
     return pending
   }
 
+  // iOS may silence Web Audio effects while allowing media through the speaker.
+  // Only opt into exclusive playback from the explicit sound check.
+  private setMediaMode(on: boolean) {
+    if (!this.supportsMediaMode) return
+    this.mediaMode = on
+    try {
+      if (on) localStorage.setItem(mediaKey, '1')
+      else localStorage.removeItem(mediaKey)
+    } catch {
+      // A private tab can keep the preference in memory.
+    }
+  }
+
+  private applySession(active: boolean) {
+    const session = getSession()
+    if (!session) return
+    try {
+      if (active && this.mediaMode && session.type !== 'playback') {
+        const previous = session.type
+        session.type = 'playback'
+        this.previousSession = previous
+      } else if (!active && this.previousSession !== undefined) {
+        if (session.type === 'playback') session.type = this.previousSession
+        this.previousSession = undefined
+      }
+    } catch {
+      // The experimental API can be present but read-only.
+    }
+  }
+
+  testSound(): void {
+    if (!this.enabled || typeof document === 'undefined' || document.hidden) return
+    this.setMediaMode(true)
+    this.unlock()
+    this.play('place')
+  }
+
   unlock(): void {
     if (!this.enabled || typeof window === 'undefined' || document.hidden) return
     try {
@@ -60,21 +120,39 @@ export class GlassAudio {
           window.AudioContext ??
           (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
         if (!Constructor) return
-        this.context = new Constructor({ latencyHint: 'interactive' })
+        this.applySession(true)
+        const ctx = new Constructor({ latencyHint: 'interactive' })
+        this.context = ctx
+        this.resuming = undefined
+        this.output = ctx.createWaveShaper()
+        this.output.curve = peakCurve
+        this.output.oversample = '2x'
+        this.output.connect(ctx.destination)
         document.addEventListener('visibilitychange', this.visibilityChanged)
         this.buffers.clear()
         for (const url of recordings) void this.decode(this.context, url)
+      } else this.applySession(true)
+      if (this.context.state !== 'running' && !this.resuming) {
+        // unlock() and play() can run in the same gesture. A later pointerup
+        // can retry if the browser left the pointerdown promise pending.
+        const pending = this.context.resume().catch(() => {})
+        this.resuming = pending
+        queueMicrotask(() => {
+          if (this.resuming === pending) this.resuming = undefined
+        })
       }
-      if (this.context.state !== 'running') void this.context.resume().catch(() => {})
     } catch {
+      this.applySession(false)
       // The game remains playable if the browser blocks audio.
     }
   }
 
   setEnabled(on: boolean): void {
     this.enabled = on
-    if (!on) this.silence()
-    else if (typeof window !== 'undefined') {
+    if (!on) {
+      this.setMediaMode(false)
+      this.silence()
+    } else if (typeof window !== 'undefined') {
       for (const url of recordings) void this.read(url)
     }
   }
@@ -83,18 +161,20 @@ export class GlassAudio {
     if (!this.enabled || typeof window === 'undefined' || document.hidden) return
     if (!this.context || this.context.state !== 'running') this.unlock()
     const ctx = this.context
-    if (!ctx || ctx.state === 'closed') return
+    const output = this.output
+    if (!ctx || !output || ctx.state === 'closed') return
 
     const { takes, volume, delay } = cues[kind]
     const last = this.previous.get(kind)
     const index = last === undefined ? pieceId % takes.length : (last + 1) % takes.length
     this.previous.set(kind, index)
-    // A late load must not play an old turn after seating the same glass.
-    this.requests.delete('turn')
+    // Only the latest gesture may start late, except for the final contact
+    // which intentionally plays together with the delayed completion ring.
+    if (kind !== 'finish') this.requests.clear()
     const token = Symbol()
     this.requests.set(kind, token)
     const requestedAt = performance.now()
-    const ready = ctx.state === 'running' ? undefined : ctx.resume()
+    const ready = ctx.state === 'running' ? undefined : this.resuming
     void Promise.all([this.decode(ctx, takes[index]), ready])
       .then(([buffer]) => {
         if (
@@ -104,7 +184,7 @@ export class GlassAudio {
           this.requests.get(kind) !== token ||
           !this.enabled ||
           document.hidden ||
-          performance.now() - requestedAt > 250
+          performance.now() - requestedAt > 1200
         )
           return
 
@@ -117,7 +197,7 @@ export class GlassAudio {
         source.buffer = buffer
         gain.gain.value = volume
         source.connect(gain)
-        gain.connect(ctx.destination)
+        gain.connect(output)
         const voice = { source, gain, kind }
         source.onended = () => {
           this.voices.delete(voice)
@@ -144,6 +224,7 @@ export class GlassAudio {
   private silence(): void {
     this.requests.clear()
     for (const voice of this.voices) this.stop(voice)
+    this.applySession(false)
   }
 
   private visibilityChanged = () => {
@@ -157,6 +238,9 @@ export class GlassAudio {
     }
     const ctx = this.context
     this.context = undefined
+    this.resuming = undefined
+    this.output?.disconnect()
+    this.output = undefined
     this.buffers.clear()
     this.files.clear()
     this.previous.clear()
