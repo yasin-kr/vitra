@@ -1,4 +1,13 @@
 import { memo, useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  artUrl,
+  previewFor,
+  rememberPreview,
+  retryArtwork,
+  useTexture,
+  type PreviewSize,
+} from '../game/artwork'
 import { levelFor, type Mode, type Piece } from '../domain'
 import { tileView } from '../game/geometry'
 
@@ -43,73 +52,86 @@ function GlassCut({ piece: p }: { piece: Piece }) {
 
 export const Definitions = memo(function Definitions({
   mode,
-  preview = false,
+  preview,
 }: {
   mode: Mode
-  preview?: boolean
+  preview?: PreviewSize
 }) {
   const { pieces, slug, viewBox } = levelFor(mode)
   const koi = mode === 12
   const butterfly = mode === 3 || mode === 9
-  const filename = slug + (preview ? '-small.webp' : butterfly || koi ? '.png' : '.webp')
+  const size = useTexture(preview ? undefined : slug)
+  const texture = preview ?? (size && size !== 'missing' ? size : previewFor(slug))
   return (
-    <svg className="defs" aria-hidden="true">
-      <defs>
-        <image
-          id="atlas"
-          width={butterfly ? 941 : viewBox[2]}
-          height={butterfly ? 1672 : viewBox[3]}
-          href={import.meta.env.BASE_URL + 'assets/' + filename}
-        />
-        <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
-          <stop stopColor="#fff2bd" />
-          <stop offset=".22" stopColor="#af6822" />
-          <stop offset=".5" stopColor="#ffe792" />
-          <stop offset=".65" stopColor="#bd7830" />
-          <stop offset=".85" stopColor="#fff3bb" />
-          <stop offset="1" stopColor="#a56617" />
-        </linearGradient>
-        <linearGradient id="black" x1=".2" y1="0" x2=".75" y2="1">
-          <stop stopColor="#030d13" />
-          <stop offset=".6" stopColor="#041a23" />
-          <stop offset="1" stopColor="#142b31" />
-        </linearGradient>
-        <linearGradient id="facet" x1="0" x2=".2" y1="0" y2="1">
-          <stop stopColor="#fff9d8" stopOpacity=".4" />
-          <stop offset=".35" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".8" stopColor="#073036" stopOpacity=".04" />
-          <stop offset="1" stopColor="#000" stopOpacity=".34" />
-        </linearGradient>
-        <linearGradient id="streak" x1="0" y1=".4" x2="1" y2=".6">
-          <stop stopColor="#fff" stopOpacity="0" />
-          <stop offset=".36" stopColor="#ffea9b" stopOpacity=".32" />
-          <stop offset=".49" stopColor="#fffbe0" stopOpacity=".95" />
-          <stop offset=".59" stopColor="#fff6d3" stopOpacity=".46" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <clipPath id="boardEdge">
-          {!butterfly && !koi ? (
-            <circle cx="499" cy="496" r="496" />
-          ) : koi ? (
-            <path d="M615 12 L627 0 L637 12 A610 612 0 0 1 1229 607 L1249 619 L1229 631 A610 612 0 0 1 637 1234 L627 1246 L617 1234 A610 612 0 0 1 10 631 L0 619 L10 608 A610 612 0 0 1 615 12Z" />
-          ) : (
-            <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
-          )}
-        </clipPath>
-        {mode === 20 &&
-          pieces.map(({ id, d, box: [x, y, w, h] }) => (
-            <clipPath key={id} id={'tap' + id} clipPathUnits="objectBoundingBox">
-              <path
-                d={d}
-                transform={'scale(' + 1 / w + ' ' + 1 / h + ') translate(' + -x + ' ' + -y + ')'}
-              />
-            </clipPath>
+    <>
+      {size === 'missing' &&
+        createPortal(
+          <div className="artwork-missing" role="alert">
+            Vitray yüklenemedi. Bağlantını kontrol edip tekrar dene.
+            <button onClick={() => retryArtwork(slug)}>Yeniden dene</button>
+          </div>,
+          document.body,
+        )}
+      <svg className="defs" aria-hidden="true">
+        <defs>
+          <image
+            id="atlas"
+            width={butterfly ? 941 : viewBox[2]}
+            height={butterfly ? 1672 : viewBox[3]}
+            href={artUrl(slug, texture)}
+            preserveAspectRatio="none"
+            onLoad={preview ? () => rememberPreview(slug, preview) : undefined}
+          />
+          <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
+            <stop stopColor="#fff2bd" />
+            <stop offset=".22" stopColor="#af6822" />
+            <stop offset=".5" stopColor="#ffe792" />
+            <stop offset=".65" stopColor="#bd7830" />
+            <stop offset=".85" stopColor="#fff3bb" />
+            <stop offset="1" stopColor="#a56617" />
+          </linearGradient>
+          <linearGradient id="black" x1=".2" y1="0" x2=".75" y2="1">
+            <stop stopColor="#030d13" />
+            <stop offset=".6" stopColor="#041a23" />
+            <stop offset="1" stopColor="#142b31" />
+          </linearGradient>
+          <linearGradient id="facet" x1="0" x2=".2" y1="0" y2="1">
+            <stop stopColor="#fff9d8" stopOpacity=".4" />
+            <stop offset=".35" stopColor="#fff" stopOpacity="0" />
+            <stop offset=".8" stopColor="#073036" stopOpacity=".04" />
+            <stop offset="1" stopColor="#000" stopOpacity=".34" />
+          </linearGradient>
+          <linearGradient id="streak" x1="0" y1=".4" x2="1" y2=".6">
+            <stop stopColor="#fff" stopOpacity="0" />
+            <stop offset=".36" stopColor="#ffea9b" stopOpacity=".32" />
+            <stop offset=".49" stopColor="#fffbe0" stopOpacity=".95" />
+            <stop offset=".59" stopColor="#fff6d3" stopOpacity=".46" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <clipPath id="boardEdge">
+            {!butterfly && !koi ? (
+              <circle cx="499" cy="496" r="496" />
+            ) : koi ? (
+              <path d="M615 12 L627 0 L637 12 A610 612 0 0 1 1229 607 L1249 619 L1229 631 A610 612 0 0 1 637 1234 L627 1246 L617 1234 A610 612 0 0 1 10 631 L0 619 L10 608 A610 612 0 0 1 615 12Z" />
+            ) : (
+              <path d="M451 199 L466 188 L483 199 A469.5 475.8 0 0 1 481 1149 L464 1157 L451 1149 A469.5 475.8 0 0 1 451 199Z" />
+            )}
+          </clipPath>
+          {mode === 20 &&
+            pieces.map(({ id, d, box: [x, y, w, h] }) => (
+              <clipPath key={id} id={'tap' + id} clipPathUnits="objectBoundingBox">
+                <path
+                  d={d}
+                  transform={'scale(' + 1 / w + ' ' + 1 / h + ') translate(' + -x + ' ' + -y + ')'}
+                />
+              </clipPath>
+            ))}
+          {pieces.map((p) => (
+            <GlassCut key={p.id} piece={p} />
           ))}
-        {pieces.map((p) => (
-          <GlassCut key={p.id} piece={p} />
-        ))}
-      </defs>
-    </svg>
+        </defs>
+      </svg>
+    </>
   )
 })
 

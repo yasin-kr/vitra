@@ -1,4 +1,5 @@
 import type { GameController } from '../game/useGame'
+import { primeArtwork, primeRoom } from '../game/artwork'
 import { Filigree, Miniature } from './Gallery'
 
 export function GalleryIcon() {
@@ -117,6 +118,9 @@ export function Home({ ui }: { ui: GameController }) {
       : intro
         ? '3 parçalık eğitim'
         : art.mode + ' parça'
+  function prime() {
+    if (featured) primeArtwork(art.slug)
+  }
   function play() {
     if (featured) ui.openArtwork(art)
     else if (reveal) ui.goRoom()
@@ -129,12 +133,13 @@ export function Home({ ui }: { ui: GameController }) {
         tabIndex={-1}
         className="pendant"
         aria-label={art.title + ' · ' + action}
+        onPointerUp={prime}
         onClick={play}
       >
         <span className="chain first" />
         <span className="chain second" />
         <span className="glass-disk" aria-hidden="true">
-          <Miniature art={art} />
+          <Miniature art={art} size="small" />
         </span>
         <Rim />
       </button>
@@ -155,7 +160,7 @@ export function Home({ ui }: { ui: GameController }) {
           )}
           {detail}
         </div>
-        <button type="button" className="gold" id="resume" onClick={play}>
+        <button type="button" className="gold" id="resume" onPointerUp={prime} onClick={play}>
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
             <path d="M6 4.5q0-2.5 2.5-1l12 7.2q2 1.3 0 2.6l-12 7.2Q6 22 6 19.5Z" />
           </svg>
@@ -169,7 +174,7 @@ export function Home({ ui }: { ui: GameController }) {
               {lit} / {works.length} eser
             </small>
           </button>
-          <button id="room-link" onClick={ui.goRoom}>
+          <button id="room-link" onPointerDown={primeRoom} onClick={ui.goRoom}>
             <SunIcon />
             <span>Işık Odası</span>
             <small>

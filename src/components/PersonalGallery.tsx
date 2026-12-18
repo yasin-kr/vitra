@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties, type PointerEvent } from 'react'
 import type { LevelSpec } from '../domain'
 import type { GameController } from '../game/useGame'
+import { primeArtwork } from '../game/artwork'
 import { Definitions } from './Glass'
 import { Filigree, Leaves, Miniature } from './Gallery'
 import { GalleryIcon } from './Home'
@@ -31,6 +32,7 @@ export function PersonalGallery({ ui }: { ui: GameController }) {
               id={'view-' + art.slug}
               className="exhibit"
               style={{ '--i': index } as CSSProperties}
+              onPointerUp={() => primeArtwork(art.slug)}
               onClick={() => ui.viewArtwork(art)}
               aria-label={art.title + ' vitrayını büyüt'}
             >
@@ -96,7 +98,7 @@ export function Viewer({ ui, art }: { ui: GameController; art: LevelSpec }) {
   const next = finished[(index + 1) % count].art
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
       if (e.key === 'Escape') goBack()
       if (count > 1 && e.key === 'ArrowLeft') viewArtwork(prev)
       if (count > 1 && e.key === 'ArrowRight') viewArtwork(next)

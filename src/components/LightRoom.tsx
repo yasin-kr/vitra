@@ -1,4 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { primeArtwork } from '../game/artwork'
+import { Settings } from './Settings'
+import { memo, useEffect, useState, type CSSProperties } from 'react'
+import { particles, type Quality } from '../game/environment'
 import type { GameController } from '../game/useGame'
 import { Miniature, Filigree } from './Gallery'
 import { Icon } from './Icon'
@@ -20,7 +23,7 @@ const directions = {
 const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 
 // Each blade pivots around the outer rim. The next blade shares the same curved edge.
-function SunGate({ unlocked }: { unlocked: boolean }) {
+const SunGate = memo(function SunGate({ unlocked }: { unlocked: boolean }) {
   return (
     <svg className="sun-gate" aria-hidden="true" viewBox="-105 -105 210 210">
       <defs>
@@ -95,6 +98,7 @@ function SunGate({ unlocked }: { unlocked: boolean }) {
             </g>
           ))}
           <circle
+            className="metal-texture"
             r="99"
             opacity=".29"
             filter="url(#metal-grain)"
@@ -118,10 +122,17 @@ function SunGate({ unlocked }: { unlocked: boolean }) {
       ))}
     </svg>
   )
-}
+})
 
 // Project the colour of each lit window separately. The two rows meet the marble at different depths.
-function Reflection({ index }: { index: number }) {
+const Reflection = memo(function Reflection({
+  index,
+  quality,
+}: {
+  index: number
+  quality: Quality
+}) {
+  const detailed = quality === 'high'
   const [primary, secondary] = tints[index]
   const topRow = index < 3
   const x = ((index % 3) - 1) * 165
@@ -150,40 +161,49 @@ function Reflection({ index }: { index: number }) {
           <stop offset="1" stopColor={secondary} stopOpacity="0" />
         </radialGradient>
       </defs>
-      <g transform={'matrix(1 0 ' + shift / length + ' 1 0 0)'} opacity={topRow ? 0.72 : 0.81}>
-        <path
-          d={'M-37 0H37L106 ' + length + 'H-106Z'}
-          fill={'url(#' + id + ')'}
-          filter="url(#haze)"
-        />
-      </g>
+      {quality !== 'low' && (
+        <g
+          transform={'matrix(1 0 ' + shift / length + ' 1 0 0)'}
+          opacity={detailed ? (topRow ? 0.72 : 0.81) : 0.34}
+        >
+          <path
+            d={'M-37 0H37L106 ' + length + 'H-106Z'}
+            fill={'url(#' + id + ')'}
+            filter={detailed ? 'url(#haze)' : undefined}
+          />
+        </g>
+      )}
       <g transform={'translate(' + shift + ' ' + length + ')'}>
         <ellipse rx="147" ry="54" opacity=".8" fill={'url(#' + id + '-pool)'} />
-        <g
-          transform={'scale(1 .24) rotate(' + index * 33 + ')'}
-          filter="url(#refraction)"
-          opacity=".86"
-        >
-          {range(12).map((i) => (
-            <path
-              key={i}
-              transform={'rotate(' + i * 30 + ')'}
-              d="M0 5Q-16 41 0 77Q16 41 0 5"
-              opacity={i % 3 === 0 ? 0.6 : 0.94}
-              fill={i % 3 === 0 ? '#fffeb8' : i % 3 === 1 ? secondary : primary}
-            />
-          ))}
-        </g>
-        <ellipse rx="44" ry="11" fill="#fffadd" filter="url(#haze)" />
+        {detailed && (
+          <>
+            <g
+              transform={'scale(1 .24) rotate(' + index * 33 + ')'}
+              filter="url(#refraction)"
+              opacity=".86"
+            >
+              {range(12).map((i) => (
+                <path
+                  key={i}
+                  transform={'rotate(' + i * 30 + ')'}
+                  d="M0 5Q-16 41 0 77Q16 41 0 5"
+                  opacity={i % 3 === 0 ? 0.6 : 0.94}
+                  fill={i % 3 === 0 ? '#fffeb8' : i % 3 === 1 ? secondary : primary}
+                />
+              ))}
+            </g>
+            <ellipse rx="44" ry="11" fill="#fffadd" filter="url(#haze)" />
+          </>
+        )}
         <ellipse rx="83" ry="2" fill="#fff3ae" opacity=".47" />
         <ellipse rx="56" cy="19" ry="2" fill={primary} opacity=".75" />
         <ellipse rx="20" cy="-11" ry="1.4" fill="#fff4bb" />
       </g>
     </g>
   )
-}
+})
 
-export function LightRoom({ ui }: { ui: GameController }) {
+export function LightRoom({ ui, quality = 'high' }: { ui: GameController; quality?: Quality }) {
   const { works, bonus, unlocked, roomArrival } = ui
   const lit = works.filter((w) => w.completed).length
   const [show, setShow] = useState(0)
@@ -216,7 +236,7 @@ export function LightRoom({ ui }: { ui: GameController }) {
   }
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') ui.goBack()
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) ui.goBack()
     }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
@@ -240,15 +260,7 @@ export function LightRoom({ ui }: { ui: GameController }) {
             <path d="m14 5-7 7 7 7" />
           </svg>
         </button>
-        <button
-          id="sound"
-          className="round"
-          aria-label="Ses"
-          aria-pressed={ui.audioOn}
-          onClick={ui.toggleSound}
-        >
-          <Icon name={ui.audioOn ? 'on' : 'off'} />
-        </button>
+        <Settings ui={ui} />
       </div>
       <div className="room-title">
         <h1>Işık Odası</h1>
@@ -287,7 +299,7 @@ export function LightRoom({ ui }: { ui: GameController }) {
             </filter>
           </defs>
           {works.map((w, index) =>
-            w.completed ? <Reflection index={index} key={w.art.id} /> : null,
+            w.completed ? <Reflection index={index} quality={quality} key={w.art.id} /> : null,
           )}
         </svg>
         <div className="night-bloom" key={'light' + show} />
@@ -311,6 +323,7 @@ export function LightRoom({ ui }: { ui: GameController }) {
               data-arriving={roomArrival === art.slug}
               title={art.title}
               aria-label={art.title + (completed ? ', büyüt' : started ? ', devam et' : ', oyna')}
+              onPointerDown={() => primeArtwork(art.slug)}
               onClick={() => (completed ? ui.viewArtwork(art) : ui.openArtwork(art))}
               style={{ '--tint': tints[i][0] } as CSSProperties}
             >
@@ -359,7 +372,7 @@ export function LightRoom({ ui }: { ui: GameController }) {
           ))}
         </div>
         <div className="room-sparks" aria-hidden="true">
-          {range(52).map((i) => (
+          {range(particles[quality]).map((i) => (
             <i
               key={i}
               style={{

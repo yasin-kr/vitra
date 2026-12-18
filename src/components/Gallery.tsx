@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from 'react'
 import { type LevelSpec, type CollectionMode } from '../domain'
 import type { GameController } from '../game/useGame'
+import { artUrl, primeArtwork, rememberPreview, type PreviewSize } from '../game/artwork'
 import { Definitions } from './Glass'
 import { Icon } from './Icon'
 
@@ -14,7 +15,13 @@ const light: Record<CollectionMode, string> = {
   20: '#ffcd4d',
 }
 
-export const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
+export const Miniature = memo(function Miniature({
+  art,
+  size = 'thumb',
+}: {
+  art: LevelSpec
+  size?: PreviewSize
+}) {
   if (art.mode !== 9) {
     return (
       <img
@@ -22,14 +29,18 @@ export const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
         height="540"
         alt=""
         draggable={false}
-        src={import.meta.env.BASE_URL + 'assets/' + art.slug + '-small.webp'}
+        src={artUrl(art.slug, size)}
+        decoding="async"
+        loading={size === 'thumb' ? 'lazy' : 'eager'}
+        fetchPriority={size === 'small' ? 'high' : 'auto'}
+        onLoad={() => rememberPreview(art.slug, size)}
       />
     )
   }
   // The original butterfly sheet has three open sockets and their glass below the frame.
   return (
     <>
-      <Definitions mode={3} preview />
+      <Definitions mode={3} preview={size} />
       <svg className="miniature" viewBox={art.viewBox.join(' ')} aria-hidden="true">
         <g clipPath="url(#boardEdge)">
           <use href="#atlas" />
@@ -132,6 +143,7 @@ export function Gallery({ ui }: { ui: GameController }) {
                 art.title + ', ' + caption + (completed && started ? ', rozet kazanıldı' : '')
               }
               style={{ '--glow': light[art.mode], '--i': index } as CSSProperties}
+              onPointerUp={() => primeArtwork(art.slug)}
               onClick={() => ui.openArtwork(art)}
             >
               <span className="window-art" aria-hidden="true">
@@ -176,7 +188,12 @@ export function Gallery({ ui }: { ui: GameController }) {
       </div>
       <div className="collection-footer">
         {target ? (
-          <button className="gold resume" id="resume" onClick={() => ui.openArtwork(target.art)}>
+          <button
+            className="gold resume"
+            id="resume"
+            onPointerUp={() => primeArtwork(target.art.slug)}
+            onClick={() => ui.openArtwork(target.art)}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M6 4.5q0-2.5 2.5-1l12 7.2q2 1.3 0 2.6l-12 7.2Q6 22 6 19.5Z" />
             </svg>

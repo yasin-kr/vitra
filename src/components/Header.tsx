@@ -1,3 +1,4 @@
+import { Settings } from './Settings'
 import { useRef } from 'react'
 import type { GameController } from '../game/useGame'
 import { Icon } from './Icon'
@@ -79,15 +80,7 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
           </svg>
         </div>
       </button>
-      <button
-        id="sound"
-        className="round"
-        aria-pressed={ui.audioOn}
-        aria-label="Ses"
-        onClick={ui.toggleSound}
-      >
-        <Icon name={ui.audioOn ? 'on' : 'off'} />
-      </button>
+      <Settings ui={ui} cancel={cancel} />
       <dialog
         id="how"
         className="dialog"
