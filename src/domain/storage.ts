@@ -15,7 +15,10 @@ function equalArrays(a: unknown, b: readonly (number | null)[]): boolean {
 
 function restore(record: unknown, mode: Mode): GameState | null {
   if (!record || typeof record !== 'object') return null
-  const { n, rotation, selected, placed, remaining, slots } = record as Record<string, unknown>
+  const { n, rotation, selected, placed, remaining, slots, guided, previewed } = record as Record<
+    string,
+    unknown
+  >
   if (!isMode(n)) return null
   if (levelFor(n).id !== levelFor(mode).id) return null
   if (!Array.isArray(rotation) || rotation.length !== n || !rotation.every(Number.isSafeInteger))
@@ -32,6 +35,8 @@ function restore(record: unknown, mode: Mode): GameState | null {
   if (!equalArrays(slots, state.slots) || !equalArrays(remaining, state.remaining)) return null
   if (isWon(state)) return state
   if (typeof selected !== 'number' || !state.slots.includes(selected)) return null
+  if (n === 20 && previewed === true) state.previewed = true
+  if (n !== 20 && typeof guided === 'number' && state.slots.includes(guided)) state.guided = guided
   return { ...state, selected }
 }
 
@@ -66,7 +71,7 @@ export function hasCompleted(mode: Mode): boolean {
 
 export function hasProgress(state: GameState): boolean {
   if (isWon(state)) return false
-  if (state.placed.length) return true
+  if (state.placed.length || state.previewed || state.guided !== undefined) return true
   const initial = levelFor(state.n).modes[state.n]!.rotation
   if (state.rotation.some((turn, id) => turn !== initial[id])) return true
   // Reaching the full butterfly from the tutorial counts even before the first

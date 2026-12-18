@@ -7,6 +7,9 @@ export type GameState = {
   slots: (number | null)[]
   remaining: number[]
   selected: number | null
+  /** Assistance belongs to this attempt and survives reloads. */
+  guided?: number
+  previewed?: true
 }
 
 export function makeGame(n: Mode): GameState {
@@ -58,6 +61,7 @@ export function place(state: GameState, id: number, target: number): GameState {
   return {
     ...state,
     placed: [...state.placed, id],
+    guided: state.guided === id ? undefined : state.guided,
     slots,
     remaining,
     selected: next ?? slots.find((piece) => piece !== null) ?? null,
