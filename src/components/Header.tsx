@@ -4,11 +4,17 @@ import { Icon } from './Icon'
 export function Header({ ui, cancel }: { ui: GameController; cancel: () => void }) {
   const playing = ui.screen.page === 'game'
   const home = ui.screen.page === 'home'
-  const destinations = { home: 'Ana sayfa', collection: 'Koleksiyonlar', gallery: 'Galerim' }
+  const destinations = {
+    home: 'Ana sayfa',
+    collection: 'Koleksiyonlar',
+    gallery: 'Galerim',
+    room: 'Işık Odası',
+  }
   const backLabel = {
     home: 'Ana sayfaya dön',
     collection: 'Koleksiyona dön',
     gallery: 'Galerime dön',
+    room: 'Işık Odası’na dön',
   }[ui.parent]
   const dialog = useRef<HTMLDialogElement>(null)
   return (
@@ -33,6 +39,12 @@ export function Header({ ui, cancel }: { ui: GameController; cancel: () => void 
             <path d="m14 5-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span>{destinations[ui.parent]}</span>
+        </button>
+      )}
+      {!home && !playing && (
+        <button className="room-jump" onClick={ui.goRoom}>
+          <Icon name="sun" />
+          Işık Odası
         </button>
       )}
       <button

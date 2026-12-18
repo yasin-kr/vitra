@@ -106,9 +106,14 @@ export function Viewer({ ui, art }: { ui: GameController; art: LevelSpec }) {
   }, [count, prev, next, goBack, viewArtwork])
   return (
     <main id="viewer">
-      <button className="back-gallery" id="close-viewer" aria-label="Galerime dön" onClick={goBack}>
+      <button
+        className="back-gallery"
+        id="close-viewer"
+        aria-label={ui.parent === 'room' ? 'Işık Odası’na dön' : 'Galerime dön'}
+        onClick={goBack}
+      >
         <Arrow />
-        <span>Galerim</span>
+        <span>{ui.parent === 'room' ? 'Işık Odası' : 'Galerim'}</span>
       </button>
       <div className="eyebrow">IŞIĞIN İZİNDE</div>
       <div

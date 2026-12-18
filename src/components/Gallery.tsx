@@ -11,6 +11,7 @@ const light: Record<CollectionMode, string> = {
   14: '#e77239',
   16: '#948af5',
   18: '#2fc7a2',
+  20: '#ffcd4d',
 }
 
 export const Miniature = memo(function Miniature({ art }: { art: LevelSpec }) {
@@ -77,7 +78,7 @@ export function Leaves() {
 
 export function Gallery({ ui }: { ui: GameController }) {
   const { works, featured: target } = ui
-  const completed = ui.finished.length
+  const completed = works.filter((w) => w.completed).length
   const finished = completed === works.length
   const resume = target?.started
   const action = resume
@@ -187,11 +188,11 @@ export function Gallery({ ui }: { ui: GameController }) {
             </span>
           </button>
         ) : (
-          <div className="all-done">
+          <button className="all-done" onClick={ui.goRoom}>
             <Filigree />
-            Altı eserin de ışığı yandı
+            {ui.bonus.completed ? 'Işık Odası’na git' : 'Gizli pencereyi aç'}
             <Filigree />
-          </div>
+          </button>
         )}
       </div>
     </main>

@@ -68,19 +68,50 @@ function Rim() {
   )
 }
 
+function SunIcon() {
+  return (
+    <svg
+      viewBox="0 0 60 54"
+      aria-hidden="true"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+    >
+      {Array.from({ length: 12 }, (_, i) => (
+        <path
+          key={i}
+          transform={'rotate(' + i * 30 + ' 30 27)'}
+          fill="#e4aa54"
+          d="M28 12 30 1 32 12Z"
+        />
+      ))}
+      <circle cx="30" cy="27" r="16" fill="#67401b" />
+      <circle cx="30" cy="27" r="13.5" fill="#126966" />
+      <path d="M30 14Q31 25 43 27 31 28 30 40 29 28 17 27 29 25 30 14Z" fill="#ffe094" />
+    </svg>
+  )
+}
+
 export function Home({ ui }: { ui: GameController }) {
   const { featured, finished, works } = ui
-  const { art, game, training, solved, started } = featured ?? works[works.length - 1]
+  const lit = works.filter((w) => w.completed).length
+  const reveal = !featured && !ui.bonus.completed
+  const { art, game, training, solved, started } =
+    featured ?? (ui.bonus.completed ? ui.bonus : works[works.length - 1])
   const intro = training && !solved
   const action = !featured
-    ? 'Galerimi aç'
+    ? reveal
+      ? 'Işık Odası’na git'
+      : 'Galerimi aç'
     : started
       ? 'Kaldığın yerden devam et'
       : intro && !finished.length
         ? 'İlk vitrayını yap'
         : 'Vitraya başla'
   const detail = !featured
-    ? 'Tüm vitrayları tamamladın'
+    ? reveal
+      ? 'Gizli pencere seni bekliyor'
+      : 'Yedi vitray da ışıldıyor'
     : started
       ? game.placed.length + ' / ' + game.n + ' parça yerinde'
       : intro
@@ -88,6 +119,7 @@ export function Home({ ui }: { ui: GameController }) {
         : art.mode + ' parça'
   function play() {
     if (featured) ui.openArtwork(art)
+    else if (reveal) ui.goRoom()
     else ui.goGallery()
   }
   return (
@@ -134,13 +166,26 @@ export function Home({ ui }: { ui: GameController }) {
             <CollectionIcon />
             <span>Koleksiyonlar</span>
             <small>
-              {finished.length} / {works.length} tamamlandı
+              {lit} / {works.length} eser
+            </small>
+          </button>
+          <button id="room-link" onClick={ui.goRoom}>
+            <SunIcon />
+            <span>Işık Odası</span>
+            <small>
+              {ui.unlocked
+                ? ui.bonus.completed
+                  ? 'Aydınlandı'
+                  : 'Gizli vitray'
+                : lit
+                  ? lit + ' ışık'
+                  : '6 pencere'}
             </small>
           </button>
           <button id="my-gallery" onClick={ui.goGallery}>
             <GalleryIcon />
             <span>Galerim</span>
-            <small>{finished.length ? finished.length + ' vitray' : 'Henüz eser yok'}</small>
+            <small>{finished.length ? finished.length + ' vitray' : 'Henüz boş'}</small>
           </button>
         </nav>
       </section>
